@@ -24,11 +24,12 @@
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
+    <a class="skip-link" href="#main">Skip to content</a>
 
-    <nav>
+    <nav aria-label="Main">
         <div class="logo">Quiétude.</div>
         <div class="nav-links">
-            <button class="nav-btn active" data-target="view-today">Today</button>
+            <button class="nav-btn active" data-target="view-today" aria-current="page">Today</button>
             <button class="nav-btn" data-target="view-browse">Browse</button>
             <button class="nav-btn" data-target="view-favorites">Favorites</button>
             <button class="nav-btn" data-target="view-about">About</button>
@@ -36,35 +37,41 @@
         </div>
     </nav>
 
-    <main>
+    <main id="main" tabindex="-1">
         <section id="view-today" class="view-section active">
             <div class="today-left">
-                <h1 class="quote-label">QUOTE OF THE DAY: SCIENCE & STUDY</h1>
-                <blockquote class="main-quote" id="today-text">“Creativity is intelligence having fun.”</blockquote>
+                <h1 class="quote-label">Quote of the day: Science &amp; Study</h1>
+                <p class="today-date" id="today-date"></p>
+                <blockquote class="main-quote" id="today-text" aria-live="polite">“Creativity is intelligence having fun.”</blockquote>
                 <cite class="main-author" id="today-author">— Albert Einstein</cite>
                 <div class="main-category" id="today-category">Creativity</div>
                 
+                <button type="button" class="link-btn" id="btn-back-today" hidden>← Back to today's quote</button>
+
                 <div class="action-buttons">
-                    <button class="btn btn-primary" id="btn-next">
-                        <svg viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg> Next quote
+                    <button type="button" class="btn" id="btn-prev" disabled>
+                        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M19 12H5M12 19l-7-7 7-7"/></svg> Previous
                     </button>
-                    <button class="btn" id="btn-save-today">
-                        <svg viewBox="0 0 24 24" id="today-heart-icon"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg> Save
+                    <button type="button" class="btn btn-primary" id="btn-next">
+                        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h14M12 5l7 7-7 7"/></svg> Next quote
                     </button>
-                    <button class="btn" id="btn-copy">
-                        <svg viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg> Copy
+                    <button type="button" class="btn" id="btn-save-today" aria-pressed="false">
+                        <svg viewBox="0 0 24 24" id="today-heart-icon" aria-hidden="true" focusable="false"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg> <span id="save-today-label">Save</span>
                     </button>
-                    <button class="btn" id="btn-share">
-                        <svg viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line></svg> Share
+                    <button type="button" class="btn" id="btn-copy">
+                        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg> Copy
+                    </button>
+                    <button type="button" class="btn" id="btn-share">
+                        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line></svg> Share
                     </button>
                     <!-- Safely hidden install button grouped with the other actions -->
-                    <button class="btn" id="installAppBtn" style="display: none; color: rgb(12, 12, 12); font-weight: bold; background-color: goldenrod;"> 
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg> Install App
+                    <button type="button" class="btn" id="installAppBtn" style="display: none; color: rgb(12, 12, 12); font-weight: bold; background-color: goldenrod;"> 
+                        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg> Install App
                     </button>
                 </div>
-                <div class="tip">Tip: press <kbd>Space</kbd> for a new quote.</div>
+                <div class="tip" aria-hidden="true">Tip: press <kbd>Space</kbd> or <kbd>→</kbd> for a new quote, <kbd>←</kbd> to go back.</div>
             </div>
-            <div class="today-right">
+            <div class="today-right" aria-hidden="true">
                 <div class="quote-mark-bg">“</div>
             </div>
         </section>
@@ -75,16 +82,16 @@
                 <p class="page-subtitle">A massive, hand-picked library. Wander by theme or search for something specific.</p>
                 
                 <div class="controls-row">
-                    <div class="filters" id="browse-filters">
-                        <button class="filter-btn active" data-filter="All">All</button>
-                        <button class="filter-btn" data-filter="Wisdom">Wisdom</button>
-                        <button class="filter-btn" data-filter="Love">Love</button>
-                        <button class="filter-btn" data-filter="Motivation">Motivation</button>
-                        <button class="filter-btn" data-filter="Life">Life</button>
-                        <button class="filter-btn" data-filter="Creativity">Creativity</button>
-                        <button class="filter-btn" data-filter="Mindfulness">Mindfulness</button>
+                    <div class="filters" id="browse-filters" role="group" aria-label="Filter by theme">
+                        <button class="filter-btn active" data-filter="All" aria-pressed="true">All</button>
+                        <button class="filter-btn" data-filter="Wisdom" aria-pressed="false">Wisdom</button>
+                        <button class="filter-btn" data-filter="Love" aria-pressed="false">Love</button>
+                        <button class="filter-btn" data-filter="Motivation" aria-pressed="false">Motivation</button>
+                        <button class="filter-btn" data-filter="Life" aria-pressed="false">Life</button>
+                        <button class="filter-btn" data-filter="Creativity" aria-pressed="false">Creativity</button>
+                        <button class="filter-btn" data-filter="Mindfulness" aria-pressed="false">Mindfulness</button>
                     </div>
-                    <input type="text" class="search-bar" placeholder="Search quotes or authors" id="search-input">
+                    <input type="search" class="search-bar" placeholder="Search quotes or authors" id="search-input" aria-label="Search quotes or authors">
                 </div>
 
                 <div class="quotes-grid" id="browse-grid">
@@ -99,10 +106,10 @@
 
                 <div class="faves-backup">
                     <button class="btn" id="btn-export-faves" type="button">
-                        <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg> Export
+                        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg> Export
                     </button>
                     <button class="btn" id="btn-import-faves" type="button">
-                        <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/></svg> Import
+                        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/></svg> Import
                     </button>
                     <input type="file" id="import-faves-input" accept="application/json,.json" hidden>
                     <span class="faves-backup-status" id="faves-backup-status" role="status" aria-live="polite"></span>
@@ -116,7 +123,7 @@
 
         <section id="view-about" class="view-section">
             <div class="page-container">
-                <div class="quote-label" style="margin-bottom:1rem;">ABOUT</div>
+                <div class="quote-label" style="margin-bottom:1rem;">About</div>
                 <h1 class="page-header" style="margin-bottom:2rem;">Less scroll, more pause.</h1>
                 
                 <div class="about-content">
@@ -130,7 +137,7 @@
 
         <section id="view-contact" class="view-section">
             <div class="page-container">
-                <div class="quote-label" style="margin-bottom:1rem;">CONTACT</div>
+                <div class="quote-label" style="margin-bottom:1rem;">Contact</div>
                 <h1 class="page-header" style="margin-bottom:2rem;">Get in touch.</h1>
                 
                 <div class="about-content">
@@ -155,6 +162,9 @@
         <div>Quiétude — a small place for big thoughts.</div>
     </footer>
 
+    <div id="sr-status" class="visually-hidden" role="status" aria-live="polite"></div>
+
+    <script src="quotes.js"></script>
     <script src="script.js"></script>
 </body>
 </html>
