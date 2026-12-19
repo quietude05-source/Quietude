@@ -2,7 +2,7 @@
 //
 // Bump CACHE_VERSION whenever index.html, style.css, script.js, the icons
 // or quotes.js change, so returning visitors get the new files instead of the cached ones.
-const CACHE_VERSION = 'v2';
+const CACHE_VERSION = 'v3';
 const CACHE_NAME = `quietude-${CACHE_VERSION}`;
 
 const APP_SHELL = [
