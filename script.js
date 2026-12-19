@@ -29,6 +29,7 @@ let todayQuoteId = 1;
 let todayKey = '';
 let activeFilter = 'All';
 let searchQuery = '';
+let dialogQuoteId = null;
 
 // DOM Elements
 const navBtns = document.querySelectorAll('.nav-btn');
@@ -82,15 +83,21 @@ navBtns.forEach(btn => btn.addEventListener('click', () => showView(btn.getAttri
 function createCard(quote) {
     const label = `${quote.liked ? 'Remove from favorites' : 'Save to favorites'}: quote by ${quote.author}`;
     return `
-        <figure class="quote-card">
+        <figure class="quote-card" data-quote-id="${quote.id}">
             <div class="card-tag">${escapeHTML(quote.category)}</div>
             <blockquote class="card-text">“${escapeHTML(quote.text)}”</blockquote>
             <figcaption class="card-footer">
                 <span class="card-author">— ${escapeHTML(quote.author)}</span>
+                <span class="card-buttons">
+                <button type="button" class="heart-btn card-more-btn" data-open-id="${quote.id}"
+                        aria-haspopup="dialog" aria-label="${escapeHTML(`More actions: quote by ${quote.author}`)}" title="Copy, share or save as image">
+                    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg>
+                </button>
                 <button type="button" class="heart-btn ${quote.liked ? 'liked' : ''}" data-like-id="${quote.id}"
                         aria-pressed="${quote.liked}" aria-label="${escapeHTML(label)}">
                     <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">${quote.liked ? heartFilled : heartEmpty}</svg>
                 </button>
+                </span>
             </figcaption>
         </figure>
     `;
@@ -116,7 +123,14 @@ function renderFavorites() {
 [browseGrid, favoritesGrid].forEach(grid => {
     grid.addEventListener('click', (e) => {
         const btn = e.target.closest('[data-like-id]');
-        if (!btn) return;
+        if (!btn) {
+            const card = e.target.closest('[data-quote-id]');
+            // Leave text selection alone: only a plain click opens the dialog
+            if (card && !String(window.getSelection && window.getSelection()).trim()) {
+                openQuoteDialog(Number(card.getAttribute('data-quote-id')));
+            }
+            return;
+        }
         const id = Number(btn.getAttribute('data-like-id'));
         const index = [...grid.querySelectorAll('[data-like-id]')].indexOf(btn);
         toggleLike(id);
@@ -163,6 +177,7 @@ window.toggleLike = function(id) {
         if (document.getElementById('view-browse').classList.contains('active')) renderBrowse();
         if (document.getElementById('view-favorites').classList.contains('active')) renderFavorites();
         if (currentQuoteId === id) updateTodayView();
+        if (dialogQuoteId === id) updateDialog();
         announce(quote.liked ? 'Saved to favorites.' : 'Removed from favorites.');
     }
 };
@@ -314,20 +329,17 @@ document.addEventListener('keydown', (e) => {
 
 btnSaveToday.addEventListener('click', () => toggleLike(currentQuoteId));
 
-const copyOriginalHTML = btnCopy.innerHTML;
-btnCopy.addEventListener('click', async () => {
-    const quote = library.find(q => q.id === currentQuoteId);
+// Copy a quote's words, and confirm on the button that was pressed
+async function copyQuote(quote, btn) {
     try {
         await navigator.clipboard.writeText(`"${quote.text}" — ${quote.author}`);
-        btnCopy.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><polyline points="20 6 9 17 4 12"></polyline></svg> Copied!`;
+        flashButton(btn, 'Copied!');
         announce('Quote copied to clipboard.');
     } catch (err) {
         announce("Couldn't copy the quote.");
-        return;
     }
-    clearTimeout(btnCopy.resetTimer);
-    btnCopy.resetTimer = setTimeout(() => btnCopy.innerHTML = copyOriginalHTML, 2000);
-});
+}
+btnCopy.addEventListener('click', () => copyQuote(library.find(q => q.id === currentQuoteId), btnCopy));
 
 // Category Filter Listeners
 filterBtns.forEach(btn => {
@@ -490,46 +502,123 @@ async function downloadQuoteImage(quote) {
     announce('Quote image downloaded.');
 }
 
-if (btnImage) {
-    btnImage.addEventListener('click', async () => {
-        try {
-            await downloadQuoteImage(currentQuote());
-            flashButton(btnImage, 'Saved!');
-        } catch (err) {
-            console.error('Image failed:', err);
-            announce("Couldn't create the image.");
-        }
-    });
+async function saveQuoteImage(quote, btn) {
+    try {
+        await downloadQuoteImage(quote);
+        flashButton(btn, 'Saved!');
+    } catch (err) {
+        console.error('Image failed:', err);
+        announce("Couldn't create the image.");
+    }
 }
 
-if (btnShare) {
-    btnShare.addEventListener('click', async () => {
-        const quote = currentQuote();
-        const text = `"${quote.text}" — ${quote.author}`;
-        const url = 'https://quietude05-source.github.io/Quietude/';
+async function shareQuote(quote, btn) {
+    const text = `"${quote.text}" — ${quote.author}`;
+    const url = 'https://quietude05-source.github.io/Quietude/';
 
-        try {
-            // Best: share the picture through the device's share menu
-            if (navigator.share && navigator.canShare) {
-                const blob = await renderQuoteImage(quote);
-                const file = new File([blob], quoteFileName(quote), { type: 'image/png' });
-                if (navigator.canShare({ files: [file] })) {
-                    await navigator.share({ files: [file], title: 'Quiétude Quote', text: `${text}\n${url}` });
-                    return;
-                }
-            }
-            // Next: share the words through the share menu
-            if (navigator.share) {
-                await navigator.share({ title: 'Quiétude Quote', text, url });
+    try {
+        // Best: share the picture through the device's share menu
+        if (navigator.share && navigator.canShare) {
+            const blob = await renderQuoteImage(quote);
+            const file = new File([blob], quoteFileName(quote), { type: 'image/png' });
+            if (navigator.canShare({ files: [file] })) {
+                await navigator.share({ files: [file], title: 'Quiétude Quote', text: `${text}\n${url}` });
                 return;
             }
-            // No share menu (most desktop browsers): download the image instead
-            await downloadQuoteImage(quote);
-            flashButton(btnShare, 'Image saved');
-        } catch (err) {
-            if (err && err.name === 'AbortError') return; // closed the share menu
-            console.error('Error sharing:', err);
-            announce("Couldn't share the quote.");
+        }
+        // Next: share the words through the share menu
+        if (navigator.share) {
+            await navigator.share({ title: 'Quiétude Quote', text, url });
+            return;
+        }
+        // No share menu (most desktop browsers): download the image instead
+        await downloadQuoteImage(quote);
+        flashButton(btn, 'Image saved');
+    } catch (err) {
+        if (err && err.name === 'AbortError') return; // closed the share menu
+        console.error('Error sharing:', err);
+        announce("Couldn't share the quote.");
+    }
+}
+
+if (btnImage) btnImage.addEventListener('click', () => saveQuoteImage(currentQuote(), btnImage));
+if (btnShare) btnShare.addEventListener('click', () => shareQuote(currentQuote(), btnShare));
+
+// --- QUOTE ACTIONS ON BROWSE AND FAVORITES ---
+// Clicking a card opens a small dialog with the same actions as Today:
+// Save, Copy, Share, Image, plus a way to show the quote on Today.
+const quoteDialog = document.getElementById('quote-dialog');
+const dialogText = document.getElementById('dialog-text');
+const dialogAuthor = document.getElementById('dialog-author');
+const dialogCategory = document.getElementById('dialog-category');
+const dialogSave = document.getElementById('dialog-save');
+const dialogSaveLabel = document.getElementById('dialog-save-label');
+const dialogHeartIcon = document.getElementById('dialog-heart-icon');
+const dialogCopy = document.getElementById('dialog-copy');
+const dialogShare = document.getElementById('dialog-share');
+const dialogImage = document.getElementById('dialog-image');
+const dialogOpenToday = document.getElementById('dialog-open-today');
+const dialogClose = document.getElementById('dialog-close');
+
+function dialogQuote() {
+    return library.find(q => q.id === dialogQuoteId);
+}
+
+function updateDialog() {
+    const quote = dialogQuote();
+    if (!quote) return;
+    dialogText.textContent = `“${quote.text}”`;
+    dialogAuthor.textContent = `— ${quote.author}`;
+    dialogCategory.textContent = quote.category;
+    dialogHeartIcon.innerHTML = quote.liked ? heartFilled : heartEmpty;
+    dialogSave.classList.toggle('liked', quote.liked);
+    dialogSave.setAttribute('aria-pressed', String(quote.liked));
+    dialogSaveLabel.textContent = quote.liked ? 'Saved' : 'Save';
+}
+
+function openQuoteDialog(id) {
+    if (!quoteDialog || !library.some(q => q.id === id)) return;
+    dialogQuoteId = id;
+    // Put every button back to its own label, in case a confirmation was still showing
+    [dialogCopy, dialogShare, dialogImage].forEach(btn => {
+        clearTimeout(btn.resetTimer);
+        if (btn.originalHTML) btn.innerHTML = btn.originalHTML;
+    });
+    updateDialog();
+    if (!quoteDialog.open) quoteDialog.showModal();
+    dialogSave.focus();
+}
+
+if (quoteDialog) {
+    dialogSave.addEventListener('click', () => toggleLike(dialogQuoteId));
+    dialogCopy.addEventListener('click', () => copyQuote(dialogQuote(), dialogCopy));
+    dialogShare.addEventListener('click', () => shareQuote(dialogQuote(), dialogShare));
+    dialogImage.addEventListener('click', () => saveQuoteImage(dialogQuote(), dialogImage));
+    dialogClose.addEventListener('click', () => quoteDialog.close());
+    dialogOpenToday.addEventListener('click', () => {
+        const id = dialogQuoteId;
+        quoteDialog.close();
+        if (id !== currentQuoteId) addToHistory(id);
+        showView('view-today');
+        window.scrollTo(0, 0);
+        btnNext.focus();
+    });
+
+    // Click on the dimmed backdrop closes the dialog
+    quoteDialog.addEventListener('click', (e) => {
+        if (e.target !== quoteDialog) return;
+        const r = quoteDialog.getBoundingClientRect();
+        const inside = e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
+        if (!inside) quoteDialog.close();
+    });
+
+    // Send keyboard focus back to the card the quote came from
+    quoteDialog.addEventListener('close', () => {
+        const id = dialogQuoteId;
+        dialogQuoteId = null;
+        if (!document.getElementById('view-today').classList.contains('active')) {
+            const back = document.querySelector(`.view-section.active [data-open-id="${id}"]`);
+            if (back) back.focus();
         }
     });
 }

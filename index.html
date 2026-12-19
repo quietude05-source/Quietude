@@ -185,6 +185,31 @@
         <div>Quiétude — a small place for big thoughts.</div>
     </footer>
 
+    <!-- Actions for a quote picked on Browse or Favorites -->
+    <dialog class="quote-dialog" id="quote-dialog" aria-labelledby="dialog-text">
+        <button type="button" class="dialog-close" id="dialog-close" aria-label="Close">
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+        <div class="card-tag" id="dialog-category"></div>
+        <blockquote class="dialog-quote" id="dialog-text"></blockquote>
+        <cite class="main-author" id="dialog-author"></cite>
+        <div class="action-buttons dialog-actions">
+            <button type="button" class="btn" id="dialog-save" aria-pressed="false">
+                <svg viewBox="0 0 24 24" id="dialog-heart-icon" aria-hidden="true" focusable="false"></svg> <span id="dialog-save-label">Save</span>
+            </button>
+            <button type="button" class="btn" id="dialog-copy">
+                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg> Copy
+            </button>
+            <button type="button" class="btn" id="dialog-share">
+                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line></svg> Share
+            </button>
+            <button type="button" class="btn" id="dialog-image" title="Download this quote as an image">
+                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg> Image
+            </button>
+        </div>
+        <button type="button" class="link-btn" id="dialog-open-today">Show on Today →</button>
+    </dialog>
+
     <div id="sr-status" class="visually-hidden" role="status" aria-live="polite"></div>
 
     <script src="quotes.js"></script>
