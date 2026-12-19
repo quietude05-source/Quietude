@@ -583,10 +583,21 @@ if (systemDark) {
 
 if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js')
-            .then(reg => console.log('Service Worker registered!'))
+        navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' })
+            .then(reg => reg.update())
             .catch(err => console.error('Service Worker registration failed: ', err));
     });
+
+    // When a new version takes over, reload once so it shows straight away
+    // instead of on the next visit. Skipped on the very first install.
+    if (navigator.serviceWorker.controller) {
+        let reloaded = false;
+        navigator.serviceWorker.addEventListener('controllerchange', () => {
+            if (reloaded) return;
+            reloaded = true;
+            window.location.reload();
+        });
+    }
 }
 
 let deferredPrompt = null;
