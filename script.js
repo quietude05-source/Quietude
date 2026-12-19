@@ -598,7 +598,7 @@ window.addEventListener('beforeinstallprompt', (e) => {
     if (window.matchMedia('(display-mode: standalone)').matches) return;
     e.preventDefault();
     deferredPrompt = e;
-    if (installBtn) installBtn.style.display = 'inline-flex';
+    if (installBtn) installBtn.hidden = false;
 });
 
 if (installBtn) {
@@ -608,14 +608,14 @@ if (installBtn) {
         await deferredPrompt.userChoice;
         // The prompt can only be used once
         deferredPrompt = null;
-        installBtn.style.display = 'none';
+        installBtn.hidden = true;
     });
 }
 
 // Hide the button once the app has been installed
 window.addEventListener('appinstalled', () => {
     deferredPrompt = null;
-    if (installBtn) installBtn.style.display = 'none';
+    if (installBtn) installBtn.hidden = true;
 });
 
 // --- FAVORITES BACKUP (export / import) ---

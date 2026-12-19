@@ -81,6 +81,15 @@ nav { flex-wrap: wrap; gap: 0.75rem 1rem; }
 }
 .theme-toggle:hover { border-color: var(--accent-brown); color: var(--accent-brown); }
 .theme-toggle .icon-sun { display: none; }
+
+/* Install button: in the sticky top bar so it's seen straight away */
+.install-btn {
+    display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.5rem 0.95rem; border-radius: 20px;
+    border: 1px solid goldenrod; background-color: goldenrod; color: #0c0c0c;
+    font-size: 0.9rem; font-weight: 600; cursor: pointer; transition: all 0.2s; white-space: nowrap;
+}
+.install-btn:hover { background-color: #c5951a; border-color: #c5951a; }
+.install-btn[hidden] { display: none; }
 :root[data-theme="dark"] .theme-toggle .icon-sun { display: block; }
 :root[data-theme="dark"] .theme-toggle .icon-moon { display: none; }
 
@@ -184,7 +193,10 @@ main:focus { outline: none; }
 
 @media (max-width: 768px) {
     /* Logo and theme switch on the first row, the menu on its own row below */
-    .theme-toggle { order: 2; margin-left: auto; }
+    .install-btn { order: 2; margin-left: auto; padding: 0.45rem 0.75rem; font-size: 0.85rem; }
+    .theme-toggle { order: 2; margin-left: auto; padding: 0.45rem 0.75rem; font-size: 0.85rem; }
+    .install-btn:not([hidden]) + .theme-toggle { margin-left: 0; }
+    .logo { font-size: 1.1rem; }
     .nav-links { order: 3; width: 100%; margin-left: 0; gap: 0.25rem; flex-wrap: wrap; }
     .nav-btn { padding: 0.45rem 0.6rem; font-size: 0.85rem; white-space: nowrap; }
     #view-today { flex-direction: column; }
@@ -194,9 +206,15 @@ main:focus { outline: none; }
     .page-container, footer { padding: 2rem; }
 }
 
+/* Very narrow phones: keep logo, Install and the theme switch on one row */
+@media (max-width: 380px) {
+    .install-extra { display: none; }
+    .install-btn:not([hidden]) ~ .theme-toggle .theme-toggle-label { display: none; }
+}
+
 /* Hide the install button when the app is running from the home screen */
 @media all and (display-mode: standalone) {
-    #installAppBtn {
+    .install-btn {
         display: none !important;
     }
 }
