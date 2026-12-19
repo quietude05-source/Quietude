@@ -638,6 +638,7 @@ window.toggleLike = function(id) {
         else savedLikes = savedLikes.filter(savedId => savedId !== id);
         
         localStorage.setItem('quietude_likes', JSON.stringify(savedLikes));
+        if (quote.liked) requestPersistentStorage();
         if (document.getElementById('view-browse').classList.contains('active')) renderBrowse();
         if (document.getElementById('view-favorites').classList.contains('active')) renderFavorites();
         if (currentQuoteId === id) updateTodayView();
@@ -724,30 +725,131 @@ if ('serviceWorker' in navigator) {
     });
 }
 
-let deferredPrompt;
+let deferredPrompt = null;
 const installBtn = document.getElementById('installAppBtn');
 
+// One handler: save the browser's install prompt and show our button,
+// unless the app is already running as an installed (standalone) app.
 window.addEventListener('beforeinstallprompt', (e) => {
-    // 1. Prevent the event if we are already running as an installed app
-    if (window.matchMedia('(display-mode: standalone)').matches) {
-        return;
-    }
-    
-    // 2. Otherwise, proceed as normal
+    if (window.matchMedia('(display-mode: standalone)').matches) return;
     e.preventDefault();
     deferredPrompt = e;
-    if (installBtn) {
-        installBtn.style.display = 'inline-flex';
-    }
+    if (installBtn) installBtn.style.display = 'inline-flex';
 });
 
 if (installBtn) {
     installBtn.addEventListener('click', async () => {
-        if (deferredPrompt !== null) {
-            deferredPrompt.prompt();
-            const { outcome } = await deferredPrompt.userChoice;
-            deferredPrompt = null;
-            installBtn.style.display = 'none';
+        if (!deferredPrompt) return;
+        deferredPrompt.prompt();
+        await deferredPrompt.userChoice;
+        // The prompt can only be used once
+        deferredPrompt = null;
+        installBtn.style.display = 'none';
+    });
+}
+
+// Hide the button once the app has been installed
+window.addEventListener('appinstalled', () => {
+    deferredPrompt = null;
+    if (installBtn) installBtn.style.display = 'none';
+});
+
+// --- FAVORITES BACKUP (export / import) ---
+const btnExportFaves = document.getElementById('btn-export-faves');
+const btnImportFaves = document.getElementById('btn-import-faves');
+const importFavesInput = document.getElementById('import-faves-input');
+const favesBackupStatus = document.getElementById('faves-backup-status');
+
+function showBackupStatus(message) {
+    if (!favesBackupStatus) return;
+    favesBackupStatus.textContent = message;
+    clearTimeout(showBackupStatus.timer);
+    showBackupStatus.timer = setTimeout(() => favesBackupStatus.textContent = '', 4000);
+}
+
+// Download the saved quotes as a small JSON file. The text and author are
+// included so a backup still matches if the library order ever changes.
+if (btnExportFaves) {
+    btnExportFaves.addEventListener('click', () => {
+        const faves = library.filter(q => q.liked);
+        if (faves.length === 0) {
+            showBackupStatus('Nothing to export yet. Save a quote first.');
+            return;
+        }
+        const backup = {
+            app: 'quietude',
+            version: 1,
+            exportedAt: new Date().toISOString(),
+            favorites: faves.map(q => ({ id: q.id, text: q.text, author: q.author }))
+        };
+        const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `quietude-favorites-${new Date().toISOString().slice(0, 10)}.json`;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showBackupStatus(`Exported ${faves.length} favorite${faves.length === 1 ? '' : 's'}.`);
+    });
+}
+
+// Find the library quote an imported entry refers to: by text first, then by id.
+function findImportedQuote(entry) {
+    if (typeof entry === 'number') return library.find(q => q.id === entry);
+    if (!entry || typeof entry !== 'object') return undefined;
+    if (typeof entry.text === 'string') {
+        const byText = library.find(q => q.text === entry.text);
+        if (byText) return byText;
+    }
+    return library.find(q => q.id === entry.id);
+}
+
+// Merge a backup file into the current favorites, skipping duplicates.
+if (btnImportFaves && importFavesInput) {
+    btnImportFaves.addEventListener('click', () => importFavesInput.click());
+
+    importFavesInput.addEventListener('change', async () => {
+        const file = importFavesInput.files[0];
+        importFavesInput.value = '';
+        if (!file) return;
+        try {
+            const data = JSON.parse(await file.text());
+            // Accept our backup format, or a plain array of ids like the one in localStorage
+            const entries = Array.isArray(data) ? data : data && data.favorites;
+            if (!Array.isArray(entries)) throw new Error('Unrecognised file');
+
+            let added = 0;
+            entries.forEach(entry => {
+                const quote = findImportedQuote(entry);
+                if (quote && !quote.liked) {
+                    quote.liked = true;
+                    savedLikes.push(quote.id);
+                    added++;
+                }
+            });
+            localStorage.setItem('quietude_likes', JSON.stringify(savedLikes));
+            renderFavorites();
+            updateTodayView();
+            requestPersistentStorage();
+            showBackupStatus(added === 0
+                ? 'No new favorites in that file.'
+                : `Imported ${added} new favorite${added === 1 ? '' : 's'}.`);
+        } catch (err) {
+            console.error('Import failed:', err);
+            showBackupStatus("That file couldn't be read as a Quiétude backup.");
         }
     });
 }
+
+// Ask the browser not to clear our storage automatically. Asked once a
+// favorite exists, since that's the data worth keeping.
+function requestPersistentStorage() {
+    if (!navigator.storage || !navigator.storage.persist) return;
+    navigator.storage.persisted().then(already => {
+        if (!already) navigator.storage.persist().catch(() => {});
+    });
+}
+
+if (savedLikes.length > 0) requestPersistentStorage();
