@@ -457,7 +457,7 @@ function renderQuoteImage(quote) {
     ctx.fillStyle = color('--text-gray');
     ctx.font = `26px ${font}`;
     ctx.textAlign = 'right';
-    ctx.fillText('quietude05.github.io/quote', size - pad, size - pad + 10);
+    ctx.fillText('quietude05-source.github.io/Quietude', size - pad, size - pad + 10);
     ctx.textAlign = 'left';
 
     return new Promise((resolve, reject) => {
@@ -506,7 +506,7 @@ if (btnShare) {
     btnShare.addEventListener('click', async () => {
         const quote = currentQuote();
         const text = `"${quote.text}" — ${quote.author}`;
-        const url = 'https://quietude05.github.io/quote/';
+        const url = 'https://quietude05-source.github.io/Quietude/';
 
         try {
             // Best: share the picture through the device's share menu
