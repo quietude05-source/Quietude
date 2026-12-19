@@ -1,14 +1,15 @@
 // Quiétude service worker: keeps the app working with no connection.
 //
-// Bump CACHE_VERSION whenever index.html, style.css, script.js or the icons
-// change, so returning visitors get the new files instead of the cached ones.
-const CACHE_VERSION = 'v1';
+// Bump CACHE_VERSION whenever index.html, style.css, script.js, the icons
+// or quotes.js change, so returning visitors get the new files instead of the cached ones.
+const CACHE_VERSION = 'v2';
 const CACHE_NAME = `quietude-${CACHE_VERSION}`;
 
 const APP_SHELL = [
     './',
     './index.html',
     './style.css',
+    './quotes.js',
     './script.js',
     './manifest.json',
     './icon-192.png',

@@ -3,11 +3,13 @@
     --bg-secondary: #f4efea;
     --bg-card: #f8f6f3;
     --text-dark: #302c29;
-    --text-gray: #7a736d;
-    --accent-brown: #8a7360;
-    --accent-hover: #735f4f;
+    /* Text colors meet WCAG AA (4.5:1) on every background used below */
+    --text-gray: #6b645e;
+    --accent-brown: #7a6552;
+    --accent-hover: #64513f;
     --red-heart: #d93838;
     --border-color: #e8e3dd;
+    --border-strong: #948a80; /* input outlines, 3:1 against the page */
     --font-main: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
 }
 
@@ -87,16 +89,18 @@ main { flex: 1; display: flex; flex-direction: column; }
 .filters { display: flex; gap: 0.75rem; flex-wrap: wrap; }
 .filter-btn { padding: 0.5rem 1rem; border-radius: 20px; border: 1px solid var(--border-color); background: transparent; color: var(--text-gray); cursor: pointer; font-size: 0.9rem; transition: all 0.2s; }
 .filter-btn.active { background-color: var(--text-dark); color: white; border-color: var(--text-dark); }
-.search-bar { padding: 0.6rem 1.2rem; border-radius: 20px; border: 1px solid var(--border-color); background: transparent; width: 250px; font-size: 0.9rem; outline: none; }
+.search-bar { padding: 0.6rem 1.2rem; border-radius: 20px; border: 1px solid var(--border-strong); background: transparent; color: var(--text-dark); width: 250px; font-size: 0.9rem; }
+.search-bar::placeholder { color: var(--text-gray); opacity: 1; }
 
 .quotes-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 1.5rem; }
 .quote-card { background-color: var(--bg-card); border: 1px solid var(--border-color); border-radius: 16px; padding: 2rem; display: flex; flex-direction: column; transition: transform 0.2s; }
 .quote-card:hover { transform: translateY(-2px); }
 .card-tag { background-color: rgba(0,0,0,0.04); padding: 0.3rem 0.6rem; border-radius: 12px; font-size: 0.75rem; color: var(--text-gray); align-self: flex-start; margin-bottom: 1.5rem; }
-.card-text { font-size: 1.25rem; line-height: 1.4; flex: 1; margin-bottom: 2rem; color: var(--text-dark); }
+.card-text { margin: 0; font-size: 1.25rem; line-height: 1.4; flex: 1; margin-bottom: 2rem; color: var(--text-dark); }
 .card-footer { display: flex; justify-content: space-between; align-items: center; }
 .card-author { color: var(--text-gray); font-size: 0.9rem; font-style: italic; }
-.heart-btn { background: none; border: none; cursor: pointer; color: var(--text-gray); font-size: 1.2rem; transition: color 0.2s; }
+.heart-btn { background: none; border: none; cursor: pointer; color: var(--text-gray); font-size: 1.2rem; transition: color 0.2s; padding: 0.5rem; margin: -0.5rem; border-radius: 50%; display: flex; }
+.btn.liked { color: var(--red-heart); }
 .heart-btn.liked { color: var(--red-heart); }
 
 .faves-backup { display: flex; gap: 0.75rem; align-items: center; flex-wrap: wrap; margin-bottom: 0.75rem; }
@@ -109,6 +113,31 @@ main { flex: 1; display: flex; flex-direction: column; }
 
 footer { padding: 2rem 4rem; display: flex; justify-content: space-between; color: var(--text-gray); font-size: 0.85rem; border-top: 1px solid var(--border-color); margin-top: auto; }
 svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+.today-date { font-size: 0.9rem; color: var(--text-gray); margin: -1rem 0 2rem; }
+.link-btn { align-self: flex-start; background: none; border: none; padding: 0.25rem 0; margin-bottom: 1.5rem; font-size: 0.9rem; color: var(--accent-brown); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.link-btn:hover { color: var(--accent-hover); }
+.link-btn[hidden] { display: none; }
+.empty-note { color: var(--text-gray); }
+
+/* Accessibility helpers */
+.visually-hidden {
+    position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px;
+    overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+.skip-link {
+    position: absolute; left: 1rem; top: -3rem; z-index: 200; padding: 0.5rem 1rem; border-radius: 8px;
+    background: var(--text-dark); color: #fff; text-decoration: none; transition: top 0.2s;
+}
+.skip-link:focus { top: 1rem; }
+main:focus { outline: none; }
+:focus-visible { outline: 2px solid var(--accent-brown); outline-offset: 2px; }
+.btn-primary:focus-visible { outline-color: var(--text-dark); }
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { transition: none !important; }
+    .quote-card:hover { transform: none; }
+}
 
 @media (max-width: 768px) {
     #view-today { flex-direction: column; }
