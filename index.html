@@ -96,7 +96,19 @@
             <div class="page-container">
                 <h1 class="page-header">Favorites</h1>
                 <p class="page-subtitle">A private shelf for the lines that stayed with you.</p>
-                
+
+                <div class="faves-backup">
+                    <button class="btn" id="btn-export-faves" type="button">
+                        <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg> Export
+                    </button>
+                    <button class="btn" id="btn-import-faves" type="button">
+                        <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/></svg> Import
+                    </button>
+                    <input type="file" id="import-faves-input" accept="application/json,.json" hidden>
+                    <span class="faves-backup-status" id="faves-backup-status" role="status" aria-live="polite"></span>
+                </div>
+                <p class="faves-backup-note">Favorites live only in this browser. Export a backup to keep them safe or move them to another device.</p>
+
                 <div class="quotes-grid" id="favorites-grid">
                     </div>
             </div>
