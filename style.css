@@ -15,7 +15,9 @@
     --panel-gradient: linear-gradient(135deg, #f4efea 0%, #e8dccb 100%);
     --quote-mark: rgba(0,0,0,0.05);
     --font-main: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-    color-scheme: light;
+    /* "only" opts out of browser force-dark modes (Chrome "Darken websites",
+       Samsung Internet dark mode), which otherwise repaint the light theme dark */
+    color-scheme: only light;
 }
 
 /* Dark mode: warm, low-glare colors for late-night study. The theme is set on
@@ -35,7 +37,7 @@
     --tag-bg: rgba(255,255,255,0.06);
     --panel-gradient: linear-gradient(135deg, #2a2622 0%, #3a3027 100%);
     --quote-mark: rgba(255,255,255,0.06);
-    color-scheme: dark;
+    color-scheme: only dark;
 }
 
 * {
@@ -68,11 +70,16 @@ nav {
 .logo { font-size: 1.25rem; font-weight: 600; letter-spacing: -0.5px; }
 .nav-links { display: flex; gap: 1rem; align-items: center; }
 
+nav { flex-wrap: wrap; gap: 0.75rem 1rem; }
+.nav-links { margin-left: auto; }
+
+/* Theme switch: a labeled pill at the top right, next to the menu */
 .theme-toggle {
-    background: none; border: 1px solid var(--border-color); border-radius: 50%; width: 2.25rem; height: 2.25rem;
-    display: inline-flex; align-items: center; justify-content: center; color: var(--text-gray); cursor: pointer; transition: all 0.2s;
+    display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.5rem 0.95rem; border-radius: 20px;
+    border: 1px solid var(--border-strong); background-color: var(--bg-secondary); color: var(--text-dark);
+    font-size: 0.9rem; font-weight: 500; cursor: pointer; transition: all 0.2s;
 }
-.theme-toggle:hover { color: var(--text-dark); background-color: var(--bg-secondary); }
+.theme-toggle:hover { border-color: var(--accent-brown); color: var(--accent-brown); }
 .theme-toggle .icon-sun { display: none; }
 :root[data-theme="dark"] .theme-toggle .icon-sun { display: block; }
 :root[data-theme="dark"] .theme-toggle .icon-moon { display: none; }
@@ -176,11 +183,14 @@ main:focus { outline: none; }
 }
 
 @media (max-width: 768px) {
-    .nav-links { gap: 0.25rem; flex-wrap: wrap; justify-content: flex-end; }
+    /* Logo and theme switch on the first row, the menu on its own row below */
+    .theme-toggle { order: 2; margin-left: auto; }
+    .nav-links { order: 3; width: 100%; margin-left: 0; gap: 0.25rem; flex-wrap: wrap; }
+    .nav-btn { padding: 0.45rem 0.6rem; font-size: 0.85rem; white-space: nowrap; }
     #view-today { flex-direction: column; }
     .today-right { display: none; }
     .main-quote { font-size: 2.5rem; }
-    nav { padding: 1rem 2rem; }
+    nav { padding: 1rem 1.25rem; }
     .page-container, footer { padding: 2rem; }
 }
 

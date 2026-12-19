@@ -537,6 +537,8 @@ if (btnShare) {
 // --- THEME (light / dark) ---
 const themeToggle = document.getElementById('theme-toggle');
 const themeColorMeta = document.querySelector('meta[name="theme-color"]');
+const colorSchemeMeta = document.querySelector('meta[name="color-scheme"]');
+const themeToggleLabel = document.getElementById('theme-toggle-label');
 const systemDark = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
 
 function applyTheme(theme) {
@@ -546,6 +548,9 @@ function applyTheme(theme) {
         themeToggle.setAttribute('aria-label', `Switch to ${next} mode`);
         themeToggle.title = `Switch to ${next} mode`;
     }
+    if (themeToggleLabel) themeToggleLabel.textContent = next === 'dark' ? 'Dark' : 'Light';
+    // "only" keeps browser force-dark modes from repainting the light theme
+    if (colorSchemeMeta) colorSchemeMeta.setAttribute('content', `only ${theme}`);
     if (themeColorMeta) themeColorMeta.setAttribute('content', theme === 'dark' ? '#1b1917' : '#302c29');
 }
 
