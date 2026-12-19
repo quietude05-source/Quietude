@@ -39,6 +39,7 @@ const todayCategory = document.getElementById('today-category');
 const todayDate = document.getElementById('today-date');
 const btnBackToday = document.getElementById('btn-back-today');
 const btnNext = document.getElementById('btn-next');
+const btnPrev = document.getElementById('btn-prev');
 const btnSaveToday = document.getElementById('btn-save-today');
 const saveTodayLabel = document.getElementById('save-today-label');
 const todayHeartIcon = document.getElementById('today-heart-icon');
@@ -141,6 +142,7 @@ function updateTodayView() {
             : 'An extra quote for now';
     }
     if (btnBackToday) btnBackToday.hidden = isToday;
+    if (btnPrev) btnPrev.disabled = historyIndex <= 0;
 
     todayHeartIcon.innerHTML = quote.liked ? heartFilled : heartEmpty;
     btnSaveToday.classList.toggle('liked', quote.liked);
@@ -205,8 +207,9 @@ function quoteIdForDate(date = new Date()) {
 function showTodaysQuote() {
     todayKey = localDateKey();
     todayQuoteId = quoteIdForDate();
-    currentQuoteId = todayQuoteId;
-    updateTodayView();
+    readHistory = [];
+    historyIndex = -1;
+    addToHistory(todayQuoteId);
 }
 
 // If the app stays open past midnight, move to the new day's quote
@@ -216,8 +219,8 @@ function checkForNewDay() {
     const wasOnToday = currentQuoteId === todayQuoteId;
     todayKey = localDateKey();
     todayQuoteId = quoteIdForDate();
-    if (wasOnToday) currentQuoteId = todayQuoteId;
-    updateTodayView();
+    if (wasOnToday) addToHistory(todayQuoteId);
+    else updateTodayView();
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) checkForNewDay(); });
 setInterval(checkForNewDay, 60 * 1000);
@@ -240,7 +243,40 @@ function saveDeck(deck) {
     try { localStorage.setItem(DECK_KEY, JSON.stringify(deck)); } catch (e) { /* storage full or blocked */ }
 }
 
+// --- READING HISTORY (Previous / Next) ---
+// Every quote shown in this visit, oldest first. Previous steps back through
+// it; Next steps forward again, and only deals a new quote at the end.
+const MAX_HISTORY = 200;
+let readHistory = [];
+let historyIndex = -1;
+
+function showFromHistory(index) {
+    historyIndex = index;
+    currentQuoteId = readHistory[historyIndex];
+    updateTodayView();
+}
+
+function addToHistory(id) {
+    // Going somewhere new after stepping back drops the steps ahead, like a browser
+    readHistory = readHistory.slice(0, historyIndex + 1);
+    readHistory.push(id);
+    if (readHistory.length > MAX_HISTORY) readHistory = readHistory.slice(-MAX_HISTORY);
+    showFromHistory(readHistory.length - 1);
+}
+
+function previousQuote() {
+    if (historyIndex > 0) showFromHistory(historyIndex - 1);
+}
+
 function nextQuote() {
+    if (historyIndex < readHistory.length - 1) {
+        showFromHistory(historyIndex + 1);
+        return;
+    }
+    dealNewQuote();
+}
+
+function dealNewQuote() {
     let deck = loadDeck();
     let id;
     do {
@@ -248,27 +284,32 @@ function nextQuote() {
         id = deck.pop();
     } while ((id === currentQuoteId || id === todayQuoteId) && uniqueIds.length > 2);
     saveDeck(deck);
-    currentQuoteId = id;
-    updateTodayView();
+    addToHistory(id);
 }
 
 // Event Listeners for actions
 btnNext.addEventListener('click', nextQuote);
+if (btnPrev) btnPrev.addEventListener('click', () => {
+    previousQuote();
+    // The button turns off on the first quote, so keep keyboard focus nearby
+    if (btnPrev.disabled) btnNext.focus();
+});
 if (btnBackToday) btnBackToday.addEventListener('click', () => {
-    currentQuoteId = todayQuoteId;
-    updateTodayView();
+    addToHistory(todayQuoteId);
     btnNext.focus();
 });
 
-// Space for a new quote, but only on the Today view and never while typing
-// or when Space is meant to press a focused button or link.
+// Keyboard: Space or → for the next quote, ← for the previous one. Only on the
+// Today view, and never while typing or when Space should press a focused button.
 document.addEventListener('keydown', (e) => {
-    if (e.code !== 'Space' || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
+    if (!['Space', 'ArrowRight', 'ArrowLeft'].includes(e.code)) return;
     if (!document.getElementById('view-today').classList.contains('active')) return;
     const el = document.activeElement;
     if (el && el !== document.body && el.closest('input, textarea, select, button, a, [contenteditable="true"]')) return;
     e.preventDefault();
-    nextQuote();
+    if (e.code === 'ArrowLeft') previousQuote();
+    else nextQuote();
 });
 
 btnSaveToday.addEventListener('click', () => toggleLike(currentQuoteId));
