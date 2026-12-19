@@ -90,7 +90,7 @@ function createCard(quote) {
                 <span class="card-author">— ${escapeHTML(quote.author)}</span>
                 <span class="card-buttons">
                 <button type="button" class="heart-btn card-more-btn" data-open-id="${quote.id}"
-                        aria-haspopup="dialog" aria-label="${escapeHTML(`More actions: quote by ${quote.author}`)}" title="Copy, share or save as image">
+                        aria-haspopup="dialog" aria-label="${escapeHTML(`More actions: quote by ${quote.author}`)}" title="Copy, share or download as image">
                     <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg>
                 </button>
                 <button type="button" class="heart-btn ${quote.liked ? 'liked' : ''}" data-like-id="${quote.id}"
@@ -177,7 +177,6 @@ window.toggleLike = function(id) {
         if (document.getElementById('view-browse').classList.contains('active')) renderBrowse();
         if (document.getElementById('view-favorites').classList.contains('active')) renderFavorites();
         if (currentQuoteId === id) updateTodayView();
-        if (dialogQuoteId === id) updateDialog();
         announce(quote.liked ? 'Saved to favorites.' : 'Removed from favorites.');
     }
 };
@@ -546,18 +545,14 @@ if (btnShare) btnShare.addEventListener('click', () => shareQuote(currentQuote()
 
 // --- QUOTE ACTIONS ON BROWSE AND FAVORITES ---
 // Clicking a card opens a small dialog with the same actions as Today:
-// Save, Copy, Share, Image, plus a way to show the quote on Today.
+// Copy, Share and Image. (Saving stays on the card's heart.)
 const quoteDialog = document.getElementById('quote-dialog');
 const dialogText = document.getElementById('dialog-text');
 const dialogAuthor = document.getElementById('dialog-author');
 const dialogCategory = document.getElementById('dialog-category');
-const dialogSave = document.getElementById('dialog-save');
-const dialogSaveLabel = document.getElementById('dialog-save-label');
-const dialogHeartIcon = document.getElementById('dialog-heart-icon');
 const dialogCopy = document.getElementById('dialog-copy');
 const dialogShare = document.getElementById('dialog-share');
 const dialogImage = document.getElementById('dialog-image');
-const dialogOpenToday = document.getElementById('dialog-open-today');
 const dialogClose = document.getElementById('dialog-close');
 
 function dialogQuote() {
@@ -570,10 +565,6 @@ function updateDialog() {
     dialogText.textContent = `“${quote.text}”`;
     dialogAuthor.textContent = `— ${quote.author}`;
     dialogCategory.textContent = quote.category;
-    dialogHeartIcon.innerHTML = quote.liked ? heartFilled : heartEmpty;
-    dialogSave.classList.toggle('liked', quote.liked);
-    dialogSave.setAttribute('aria-pressed', String(quote.liked));
-    dialogSaveLabel.textContent = quote.liked ? 'Saved' : 'Save';
 }
 
 function openQuoteDialog(id) {
@@ -586,23 +577,14 @@ function openQuoteDialog(id) {
     });
     updateDialog();
     if (!quoteDialog.open) quoteDialog.showModal();
-    dialogSave.focus();
+    dialogCopy.focus();
 }
 
 if (quoteDialog) {
-    dialogSave.addEventListener('click', () => toggleLike(dialogQuoteId));
     dialogCopy.addEventListener('click', () => copyQuote(dialogQuote(), dialogCopy));
     dialogShare.addEventListener('click', () => shareQuote(dialogQuote(), dialogShare));
     dialogImage.addEventListener('click', () => saveQuoteImage(dialogQuote(), dialogImage));
     dialogClose.addEventListener('click', () => quoteDialog.close());
-    dialogOpenToday.addEventListener('click', () => {
-        const id = dialogQuoteId;
-        quoteDialog.close();
-        if (id !== currentQuoteId) addToHistory(id);
-        showView('view-today');
-        window.scrollTo(0, 0);
-        btnNext.focus();
-    });
 
     // Click on the dimmed backdrop closes the dialog
     quoteDialog.addEventListener('click', (e) => {
@@ -616,10 +598,8 @@ if (quoteDialog) {
     quoteDialog.addEventListener('close', () => {
         const id = dialogQuoteId;
         dialogQuoteId = null;
-        if (!document.getElementById('view-today').classList.contains('active')) {
-            const back = document.querySelector(`.view-section.active [data-open-id="${id}"]`);
-            if (back) back.focus();
-        }
+        const back = document.querySelector(`.view-section.active [data-open-id="${id}"]`);
+        if (back) back.focus();
     });
 }
 
