@@ -600,6 +600,12 @@ if ('serviceWorker' in navigator) {
     }
 }
 
+// Usage counters (stats.js). Guarded so the app still runs if that file is missing.
+function countStat(key) {
+    if (typeof QuietudeStats !== 'undefined') QuietudeStats.hit(key);
+}
+if (typeof QuietudeStats !== 'undefined') QuietudeStats.trackVisit();
+
 let deferredPrompt = null;
 const installBtn = document.getElementById('installAppBtn');
 
@@ -615,6 +621,7 @@ window.addEventListener('beforeinstallprompt', (e) => {
 if (installBtn) {
     installBtn.addEventListener('click', async () => {
         if (!deferredPrompt) return;
+        countStat('install-taps');
         deferredPrompt.prompt();
         await deferredPrompt.userChoice;
         // The prompt can only be used once
@@ -625,6 +632,7 @@ if (installBtn) {
 
 // Hide the button once the app has been installed
 window.addEventListener('appinstalled', () => {
+    countStat('installs');
     deferredPrompt = null;
     if (installBtn) installBtn.hidden = true;
 });

@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <!-- Unlisted: not linked from the app, not in the sitemap, and kept out of search results -->
+    <meta name="robots" content="noindex, nofollow">
+    <title>Stats | Quiétude</title>
+    <meta name="color-scheme" content="only light">
+    <meta name="theme-color" content="#302c29">
+    <script>
+        (function () {
+            try {
+                var t = localStorage.getItem('quietude_theme');
+                if (t !== 'dark' && t !== 'light') {
+                    t = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+                }
+                document.documentElement.setAttribute('data-theme', t);
+                document.querySelector('meta[name="color-scheme"]').setAttribute('content', 'only ' + t);
+            } catch (e) {}
+        })();
+    </script>
+    <link rel="icon" href="icon-192.png">
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .stats-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 1.5rem; margin-bottom: 2rem; }
+        .stat-card { background-color: var(--bg-card); border: 1px solid var(--border-color); border-radius: 16px; padding: 1.75rem; }
+        .stat-label { font-size: 0.85rem; font-weight: 600; text-transform: uppercase; letter-spacing: 1px; color: var(--accent-brown); margin-bottom: 0.75rem; }
+        .stat-value { font-size: 3rem; font-weight: 600; letter-spacing: -1px; line-height: 1; margin-bottom: 0.75rem; font-variant-numeric: tabular-nums; }
+        .stat-note { color: var(--text-gray); font-size: 0.9rem; line-height: 1.5; }
+        .stats-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; margin-bottom: 2.5rem; }
+        .stats-status { color: var(--text-gray); font-size: 0.9rem; }
+        .stats-footnote { color: var(--text-gray); font-size: 0.9rem; line-height: 1.6; max-width: 640px; }
+        .stats-footnote p + p { margin-top: 0.75rem; }
+        @media (max-width: 768px) { .stat-value { font-size: 2.4rem; } .page-header { font-size: 2.2rem; } }
+    </style>
+</head>
+<body>
+    <nav aria-label="Main">
+        <a class="logo" href="./" style="color: inherit; text-decoration: none;">Quiétude.</a>
+    </nav>
+
+    <main id="main" class="page-container">
+        <div class="quote-label" style="margin-bottom:1rem;">Stats</div>
+        <h1 class="page-header">Who's pausing here.</h1>
+        <p class="page-subtitle">Running totals since counting began. They update live from the counter every time you open or refresh this page.</p>
+
+        <div class="stats-bar">
+            <button type="button" class="btn btn-primary" id="btn-refresh">
+                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M23 4v6h-6M1 20v-6h6"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg> Refresh
+            </button>
+            <span class="stats-status" id="stats-status" role="status" aria-live="polite"></span>
+        </div>
+
+        <div class="stats-grid" id="stats-grid"></div>
+
+        <div class="stats-footnote">
+            <p>Installs are hard to count exactly. Android and desktop browsers report an install, but iPhones and iPads don't, so "Opens as an app" is the best sign of iPhone home screen installs.</p>
+            <p>People who block trackers, or who use the app only while offline, may not be counted, so treat these as close estimates, not exact numbers.</p>
+        </div>
+    </main>
+
+    <footer>
+        <div>Quiétude — a small place for big thoughts.</div>
+    </footer>
+
+    <script src="stats.js"></script>
+    <script>
+        (function () {
+            var grid = document.getElementById('stats-grid');
+            var status = document.getElementById('stats-status');
+            var refreshBtn = document.getElementById('btn-refresh');
+            var values = {};
+
+            QuietudeStats.COUNTERS.forEach(function (c) {
+                var card = document.createElement('div');
+                card.className = 'stat-card';
+                var label = document.createElement('div');
+                label.className = 'stat-label';
+                label.textContent = c.label;
+                var value = document.createElement('div');
+                value.className = 'stat-value';
+                value.textContent = '…';
+                var note = document.createElement('div');
+                note.className = 'stat-note';
+                note.textContent = c.note;
+                card.append(label, value, note);
+                grid.appendChild(card);
+                values[c.key] = value;
+            });
+
+            async function load() {
+                refreshBtn.disabled = true;
+                status.textContent = 'Loading…';
+                var failed = 0;
+                await Promise.all(QuietudeStats.COUNTERS.map(async function (c) {
+                    try {
+                        var n = await QuietudeStats.get(c.key);
+                        values[c.key].textContent = n.toLocaleString();
+                    } catch (e) {
+                        failed++;
+                        values[c.key].textContent = '—';
+                    }
+                }));
+                refreshBtn.disabled = false;
+                if (failed === QuietudeStats.COUNTERS.length) {
+                    status.textContent = navigator.onLine ? "Couldn't reach the counter. Try again in a minute." : "You're offline. Connect to see the numbers.";
+                } else if (failed) {
+                    status.textContent = 'Some numbers could not be loaded. Try Refresh.';
+                } else {
+                    status.textContent = 'Updated ' + new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+                }
+            }
+
+            refreshBtn.addEventListener('click', load);
+            load();
+        })();
+    </script>
+</body>
+</html>
