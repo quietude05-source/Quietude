@@ -351,30 +351,231 @@ searchInput.addEventListener('input', (e) => {
 showTodaysQuote();
 renderBrowse();
 
-// --- NEW SHARE BUTTON LOGIC ---
+// --- SHARE: as an image where the device supports it, else as text ---
 const btnShare = document.getElementById('btn-share');
+const btnImage = document.getElementById('btn-image');
 
-if (btnShare) {
-    btnShare.addEventListener('click', async () => {
-        const quote = library.find(q => q.id === currentQuoteId);
-        const shareData = {
-            title: 'Quiétude Quote',
-            text: `"${quote.text}" — ${quote.author}`
-        };
+function currentQuote() {
+    return library.find(q => q.id === currentQuoteId);
+}
 
+function quoteFileName(quote) {
+    const slug = quote.author.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'quote';
+    return `quietude-${slug}.png`;
+}
+
+// Break text into lines that fit maxWidth with the context's current font.
+function wrapLines(ctx, text, maxWidth) {
+    const words = text.split(/\s+/);
+    const lines = [];
+    let line = '';
+    words.forEach(word => {
+        const test = line ? `${line} ${word}` : word;
+        if (line && ctx.measureText(test).width > maxWidth) {
+            lines.push(line);
+            line = word;
+        } else {
+            line = test;
+        }
+    });
+    if (line) lines.push(line);
+    return lines;
+}
+
+// Draw the quote as a square 1080×1080 card in the app's style (and current
+// theme), sized for Instagram, WhatsApp status, X and the like.
+function renderQuoteImage(quote) {
+    const size = 1080;
+    const pad = 110;
+    const canvas = document.createElement('canvas');
+    canvas.width = size;
+    canvas.height = size;
+    const ctx = canvas.getContext('2d');
+
+    const styles = getComputedStyle(document.documentElement);
+    const color = name => styles.getPropertyValue(name).trim();
+    const dark = document.documentElement.getAttribute('data-theme') === 'dark';
+    const font = color('--font-main') || 'sans-serif';
+
+    // Background: page color with the warm gradient used on the Today panel
+    const bg = ctx.createLinearGradient(0, 0, size, size);
+    bg.addColorStop(0, color('--bg-main'));
+    bg.addColorStop(1, dark ? '#2e2722' : '#efe6da');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, size, size);
+
+    // Oversized decorative quotation mark
+    ctx.fillStyle = color('--quote-mark');
+    ctx.font = '600px Georgia, "Times New Roman", serif';
+    ctx.textBaseline = 'top';
+    ctx.fillText('“', size - 420, -40);
+
+    // Category label with a short rule, like the Today view
+    ctx.fillStyle = color('--text-gray');
+    ctx.font = `500 26px ${font}`;
+    ctx.textBaseline = 'alphabetic';
+    if ('letterSpacing' in ctx) ctx.letterSpacing = '5px';
+    ctx.fillRect(pad, pad + 2, 44, 2);
+    ctx.fillText(quote.category.toUpperCase(), pad + 66, pad + 12);
+    if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
+
+    // The quote: largest size that fits the space available
+    const text = `“${quote.text}”`;
+    const maxWidth = size - pad * 2;
+    const top = pad + 90;
+    const bottom = size - pad - 170;
+    let fontSize = 76;
+    let lines;
+    let lineHeight;
+    do {
+        ctx.font = `500 ${fontSize}px ${font}`;
+        lines = wrapLines(ctx, text, maxWidth);
+        lineHeight = fontSize * 1.22;
+        fontSize -= 2;
+    } while (lines.length * lineHeight > bottom - top && fontSize > 26);
+
+    ctx.fillStyle = color('--text-dark');
+    const blockHeight = lines.length * lineHeight;
+    let y = top + (bottom - top - blockHeight) / 2 + lineHeight * 0.8;
+    lines.forEach(line => {
+        ctx.fillText(line, pad, y);
+        y += lineHeight;
+    });
+
+    // Author
+    ctx.fillStyle = color('--text-gray');
+    ctx.font = `italic 38px ${font}`;
+    ctx.fillText(`— ${quote.author}`, pad, size - pad - 90, maxWidth);
+
+    // Footer: brand and address
+    ctx.fillStyle = color('--border-color');
+    ctx.fillRect(pad, size - pad - 40, maxWidth, 2);
+    ctx.fillStyle = color('--text-dark');
+    ctx.font = `600 30px ${font}`;
+    ctx.fillText('Quiétude.', pad, size - pad + 10);
+    ctx.fillStyle = color('--text-gray');
+    ctx.font = `26px ${font}`;
+    ctx.textAlign = 'right';
+    ctx.fillText('quietude05.github.io/quote', size - pad, size - pad + 10);
+    ctx.textAlign = 'left';
+
+    return new Promise((resolve, reject) => {
+        canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('Image could not be created')), 'image/png');
+    });
+}
+
+function downloadBlob(blob, fileName) {
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = fileName;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+// Show a short confirmation on a button, then put its label back.
+function flashButton(btn, label) {
+    if (!btn.originalHTML) btn.originalHTML = btn.innerHTML;
+    btn.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><polyline points="20 6 9 17 4 12"></polyline></svg> ${label}`;
+    clearTimeout(btn.resetTimer);
+    btn.resetTimer = setTimeout(() => btn.innerHTML = btn.originalHTML, 2000);
+}
+
+async function downloadQuoteImage(quote) {
+    const blob = await renderQuoteImage(quote);
+    downloadBlob(blob, quoteFileName(quote));
+    announce('Quote image downloaded.');
+}
+
+if (btnImage) {
+    btnImage.addEventListener('click', async () => {
         try {
-            // Checks if the browser/device supports the native sharing menu
-            if (navigator.share) {
-                await navigator.share(shareData);
-            } else {
-                // Fallback for older browsers or if running strictly offline
-                alert("Native sharing isn't supported on this browser. Use the Copy button instead!");
-            }
+            await downloadQuoteImage(currentQuote());
+            flashButton(btnImage, 'Saved!');
         } catch (err) {
-            console.log('Error sharing:', err);
+            console.error('Image failed:', err);
+            announce("Couldn't create the image.");
         }
     });
 }
+
+if (btnShare) {
+    btnShare.addEventListener('click', async () => {
+        const quote = currentQuote();
+        const text = `"${quote.text}" — ${quote.author}`;
+        const url = 'https://quietude05.github.io/quote/';
+
+        try {
+            // Best: share the picture through the device's share menu
+            if (navigator.share && navigator.canShare) {
+                const blob = await renderQuoteImage(quote);
+                const file = new File([blob], quoteFileName(quote), { type: 'image/png' });
+                if (navigator.canShare({ files: [file] })) {
+                    await navigator.share({ files: [file], title: 'Quiétude Quote', text: `${text}\n${url}` });
+                    return;
+                }
+            }
+            // Next: share the words through the share menu
+            if (navigator.share) {
+                await navigator.share({ title: 'Quiétude Quote', text, url });
+                return;
+            }
+            // No share menu (most desktop browsers): download the image instead
+            await downloadQuoteImage(quote);
+            flashButton(btnShare, 'Image saved');
+        } catch (err) {
+            if (err && err.name === 'AbortError') return; // closed the share menu
+            console.error('Error sharing:', err);
+            announce("Couldn't share the quote.");
+        }
+    });
+}
+
+// --- THEME (light / dark) ---
+const themeToggle = document.getElementById('theme-toggle');
+const themeColorMeta = document.querySelector('meta[name="theme-color"]');
+const systemDark = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+
+function applyTheme(theme) {
+    document.documentElement.setAttribute('data-theme', theme);
+    const next = theme === 'dark' ? 'light' : 'dark';
+    if (themeToggle) {
+        themeToggle.setAttribute('aria-label', `Switch to ${next} mode`);
+        themeToggle.title = `Switch to ${next} mode`;
+    }
+    if (themeColorMeta) themeColorMeta.setAttribute('content', theme === 'dark' ? '#1b1917' : '#302c29');
+}
+
+function savedTheme() {
+    try {
+        const t = localStorage.getItem('quietude_theme');
+        return t === 'dark' || t === 'light' ? t : null;
+    } catch (e) {
+        return null;
+    }
+}
+
+applyTheme(savedTheme() || (systemDark && systemDark.matches ? 'dark' : 'light'));
+
+if (themeToggle) {
+    themeToggle.addEventListener('click', () => {
+        const theme = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+        applyTheme(theme);
+        try { localStorage.setItem('quietude_theme', theme); } catch (e) {}
+        announce(`${theme === 'dark' ? 'Dark' : 'Light'} mode on.`);
+    });
+}
+
+// Follow the system setting until the person picks a theme themselves
+if (systemDark) {
+    systemDark.addEventListener('change', (e) => {
+        if (!savedTheme()) applyTheme(e.matches ? 'dark' : 'light');
+    });
+}
+
 if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => {
         navigator.serviceWorker.register('./sw.js')

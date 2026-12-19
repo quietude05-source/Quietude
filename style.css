@@ -10,7 +10,32 @@
     --red-heart: #d93838;
     --border-color: #e8e3dd;
     --border-strong: #948a80; /* input outlines, 3:1 against the page */
+    --on-accent: #ffffff; /* text on accent-colored buttons */
+    --tag-bg: rgba(0,0,0,0.04);
+    --panel-gradient: linear-gradient(135deg, #f4efea 0%, #e8dccb 100%);
+    --quote-mark: rgba(0,0,0,0.05);
     --font-main: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    color-scheme: light;
+}
+
+/* Dark mode: warm, low-glare colors for late-night study. The theme is set on
+   <html> by a small script in index.html (saved choice, else the system setting). */
+:root[data-theme="dark"] {
+    --bg-main: #1b1917;
+    --bg-secondary: #2a2622;
+    --bg-card: #23201d;
+    --text-dark: #ece6df;
+    --text-gray: #a8a097;  /* 4.5:1 or better on every dark background */
+    --accent-brown: #c9ab8f;
+    --accent-hover: #dcc2a8;
+    --red-heart: #f06a6a;
+    --border-color: #3a3530;
+    --border-strong: #7d746b;
+    --on-accent: #1b1917;
+    --tag-bg: rgba(255,255,255,0.06);
+    --panel-gradient: linear-gradient(135deg, #2a2622 0%, #3a3027 100%);
+    --quote-mark: rgba(255,255,255,0.06);
+    color-scheme: dark;
 }
 
 * {
@@ -26,6 +51,7 @@ body {
     display: flex;
     flex-direction: column;
     min-height: 100vh;
+    transition: background-color 0.3s, color 0.3s;
 }
 
 nav {
@@ -40,7 +66,16 @@ nav {
 }
 
 .logo { font-size: 1.25rem; font-weight: 600; letter-spacing: -0.5px; }
-.nav-links { display: flex; gap: 1rem; }
+.nav-links { display: flex; gap: 1rem; align-items: center; }
+
+.theme-toggle {
+    background: none; border: 1px solid var(--border-color); border-radius: 50%; width: 2.25rem; height: 2.25rem;
+    display: inline-flex; align-items: center; justify-content: center; color: var(--text-gray); cursor: pointer; transition: all 0.2s;
+}
+.theme-toggle:hover { color: var(--text-dark); background-color: var(--bg-secondary); }
+.theme-toggle .icon-sun { display: none; }
+:root[data-theme="dark"] .theme-toggle .icon-sun { display: block; }
+:root[data-theme="dark"] .theme-toggle .icon-moon { display: none; }
 
 .nav-btn {
     background: none; border: none; padding: 0.5rem 1rem; border-radius: 20px;
@@ -71,7 +106,7 @@ main { flex: 1; display: flex; flex-direction: column; }
     display: flex; align-items: center; gap: 0.5rem; padding: 0.75rem 1.25rem; border-radius: 24px;
     font-size: 0.9rem; cursor: pointer; border: 1px solid var(--border-color); background: transparent; color: var(--text-dark); transition: all 0.2s;
 }
-.btn-primary { background-color: var(--accent-brown); color: white; border-color: var(--accent-brown); }
+.btn-primary { background-color: var(--accent-brown); color: var(--on-accent); border-color: var(--accent-brown); }
 .btn-primary:hover { background-color: var(--accent-hover); }
 .btn:not(.btn-primary):not(:disabled):hover { background-color: var(--bg-card); }
 .btn:disabled { color: var(--text-gray); cursor: default; opacity: 0.6; }
@@ -79,8 +114,8 @@ main { flex: 1; display: flex; flex-direction: column; }
 .tip { font-size: 0.8rem; color: var(--text-gray); }
 .tip kbd { background-color: var(--bg-secondary); padding: 0.2rem 0.4rem; border-radius: 4px; font-family: monospace; }
 
-.today-right { flex: 1; background: linear-gradient(135deg, #f4efea 0%, #e8dccb 100%); display: flex; align-items: center; justify-content: center; }
-.quote-mark-bg { font-size: 12rem; color: rgba(0,0,0,0.05); font-family: serif; line-height: 1; user-select: none; }
+.today-right { flex: 1; background: var(--panel-gradient); display: flex; align-items: center; justify-content: center; }
+.quote-mark-bg { font-size: 12rem; color: var(--quote-mark); font-family: serif; line-height: 1; user-select: none; }
 
 .page-container { padding: 3rem 4rem; width: 100%; max-width: 1200px; margin: 0 auto; }
 .page-header { font-size: 3rem; font-weight: 600; margin-bottom: 1rem; letter-spacing: -1px; }
@@ -89,14 +124,14 @@ main { flex: 1; display: flex; flex-direction: column; }
 .controls-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem; flex-wrap: wrap; gap: 1rem; }
 .filters { display: flex; gap: 0.75rem; flex-wrap: wrap; }
 .filter-btn { padding: 0.5rem 1rem; border-radius: 20px; border: 1px solid var(--border-color); background: transparent; color: var(--text-gray); cursor: pointer; font-size: 0.9rem; transition: all 0.2s; }
-.filter-btn.active { background-color: var(--text-dark); color: white; border-color: var(--text-dark); }
+.filter-btn.active { background-color: var(--text-dark); color: var(--bg-main); border-color: var(--text-dark); }
 .search-bar { padding: 0.6rem 1.2rem; border-radius: 20px; border: 1px solid var(--border-strong); background: transparent; color: var(--text-dark); width: 250px; font-size: 0.9rem; }
 .search-bar::placeholder { color: var(--text-gray); opacity: 1; }
 
 .quotes-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 1.5rem; }
 .quote-card { background-color: var(--bg-card); border: 1px solid var(--border-color); border-radius: 16px; padding: 2rem; display: flex; flex-direction: column; transition: transform 0.2s; }
 .quote-card:hover { transform: translateY(-2px); }
-.card-tag { background-color: rgba(0,0,0,0.04); padding: 0.3rem 0.6rem; border-radius: 12px; font-size: 0.75rem; color: var(--text-gray); align-self: flex-start; margin-bottom: 1.5rem; }
+.card-tag { background-color: var(--tag-bg); padding: 0.3rem 0.6rem; border-radius: 12px; font-size: 0.75rem; color: var(--text-gray); align-self: flex-start; margin-bottom: 1.5rem; }
 .card-text { margin: 0; font-size: 1.25rem; line-height: 1.4; flex: 1; margin-bottom: 2rem; color: var(--text-dark); }
 .card-footer { display: flex; justify-content: space-between; align-items: center; }
 .card-author { color: var(--text-gray); font-size: 0.9rem; font-style: italic; }
@@ -128,7 +163,7 @@ svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width:
 }
 .skip-link {
     position: absolute; left: 1rem; top: -3rem; z-index: 200; padding: 0.5rem 1rem; border-radius: 8px;
-    background: var(--text-dark); color: #fff; text-decoration: none; transition: top 0.2s;
+    background: var(--text-dark); color: var(--bg-main); text-decoration: none; transition: top 0.2s;
 }
 .skip-link:focus { top: 1rem; }
 main:focus { outline: none; }
@@ -141,6 +176,7 @@ main:focus { outline: none; }
 }
 
 @media (max-width: 768px) {
+    .nav-links { gap: 0.25rem; flex-wrap: wrap; justify-content: flex-end; }
     #view-today { flex-direction: column; }
     .today-right { display: none; }
     .main-quote { font-size: 2.5rem; }
