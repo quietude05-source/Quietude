@@ -1,4 +1,5 @@
-:root {
+:root,
+:root[data-forced-dark][data-theme="light"] :is(.btn-primary, .filter-btn.active, .install-btn, .skip-link) {
     --bg-main: #fcfcfb;
     --bg-secondary: #f4efea;
     --bg-card: #f8f6f3;
@@ -14,6 +15,7 @@
     --tag-bg: rgba(0,0,0,0.04);
     --panel-gradient: linear-gradient(135deg, #f4efea 0%, #e8dccb 100%);
     --quote-mark: rgba(0,0,0,0.05);
+    --dialog-shadow: rgba(0,0,0,0.25);
     --font-main: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
     /* Browser force-dark modes (Chrome "Darken websites", Samsung Internet dark
        mode) repaint any page that doesn't say it handles dark itself. Newer
@@ -40,6 +42,7 @@
     --tag-bg: rgba(255,255,255,0.06);
     --panel-gradient: linear-gradient(135deg, #2a2622 0%, #3a3027 100%);
     --quote-mark: rgba(255,255,255,0.06);
+    --dialog-shadow: rgba(0,0,0,0.5);
     color-scheme: dark only;
 }
 
@@ -47,6 +50,38 @@
    above, default control and scrollbar colors would follow the system */
 html { background-color: var(--bg-main); scrollbar-color: var(--border-strong) var(--bg-main); }
 button, input, select, textarea { color: var(--text-dark); }
+
+/* Light theme when the browser darkens pages on its own. Samsung Internet, Mi
+   Browser and some Chrome versions repaint every page dark while the phone is
+   in dark mode, whatever the page asks for. A script in index.html spots this
+   and sets data-forced-dark. The page is then drawn in the exact opposite
+   colors, which the browser leaves alone because they are already dark, and
+   flipped back with invert(1), so what shows is the normal light theme.
+   Elements with a dark fill and light text would come out wrong that way, so
+   they flip themselves back (invert twice) and keep the normal colors above. */
+:root[data-forced-dark][data-theme="light"] {
+    --bg-main: #030304;
+    --bg-secondary: #0b1015;
+    --bg-card: #07090c;
+    --text-dark: #cfd3d6;
+    --text-gray: #949ba1;
+    --accent-brown: #859aad;
+    --accent-hover: #9baec0;
+    --red-heart: #26c7c7;
+    --border-color: #171c22;
+    --border-strong: #6b757f;
+    --on-accent: #000000;
+    --tag-bg: rgba(255,255,255,0.04);
+    --panel-gradient: linear-gradient(135deg, #0b1015 0%, #172334 100%);
+    --quote-mark: rgba(255,255,255,0.05);
+    --dialog-shadow: rgba(255,255,255,0.25);
+    filter: invert(1);
+}
+:root[data-forced-dark][data-theme="light"] :is(.btn-primary, .filter-btn.active, .install-btn, .skip-link) {
+    filter: invert(1);
+}
+/* The dialog sits above the page, outside the page's own invert, so it flips itself */
+:root[data-forced-dark][data-theme="light"] .quote-dialog { filter: invert(1); }
 
 * {
     box-sizing: border-box;
@@ -195,7 +230,7 @@ main { flex: 1; display: flex; flex-direction: column; }
 .quote-dialog {
     margin: auto; width: min(560px, calc(100% - 2rem)); max-height: calc(100% - 2rem); overflow-y: auto;
     padding: 2.5rem; border: 1px solid var(--border-color); border-radius: 20px;
-    background-color: var(--bg-main); color: var(--text-dark); box-shadow: 0 20px 60px rgba(0,0,0,0.25);
+    background-color: var(--bg-main); color: var(--text-dark); box-shadow: 0 20px 60px var(--dialog-shadow);
 }
 .quote-dialog[open] { display: flex; flex-direction: column; animation: dialog-in 0.2s ease-out; }
 .quote-dialog::backdrop { background: rgba(20, 17, 15, 0.5); }
