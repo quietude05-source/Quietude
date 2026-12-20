@@ -6,7 +6,7 @@
     <!-- Unlisted: not linked from the app, not in the sitemap, and kept out of search results -->
     <meta name="robots" content="noindex, nofollow">
     <title>Stats | Quiétude</title>
-    <meta name="color-scheme" content="only light">
+    <meta name="color-scheme" content="light dark only">
     <meta name="theme-color" content="#302c29">
     <script>
         (function () {
@@ -16,7 +16,7 @@
                     t = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
                 }
                 document.documentElement.setAttribute('data-theme', t);
-                document.querySelector('meta[name="color-scheme"]').setAttribute('content', 'only ' + t);
+                document.querySelector('meta[name="color-scheme"]').setAttribute('content', t === 'dark' ? 'dark only' : 'light dark only');
             } catch (e) {}
         })();
     </script>

@@ -18,7 +18,7 @@
 
     <link rel="canonical" href="https://quietude05.github.io/quote/">
     <link rel="manifest" href="manifest.json">
-    <meta name="color-scheme" content="only light">
+    <meta name="color-scheme" content="light dark only">
     <meta name="theme-color" content="#302c29">
     <script>
         // Apply the saved theme before the page draws, so there's no flash of the wrong colors
@@ -29,8 +29,8 @@
                     t = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
                 }
                 document.documentElement.setAttribute('data-theme', t);
-                // "only" stops Chrome/Samsung "darken websites" modes repainting our light theme
-                document.querySelector('meta[name="color-scheme"]').setAttribute('content', 'only ' + t);
+                // Listing "dark" stops phone "darken websites" modes repainting the light theme (see style.css)
+                document.querySelector('meta[name="color-scheme"]').setAttribute('content', t === 'dark' ? 'dark only' : 'light dark only');
             } catch (e) {}
         })();
     </script>

@@ -15,9 +15,12 @@
     --panel-gradient: linear-gradient(135deg, #f4efea 0%, #e8dccb 100%);
     --quote-mark: rgba(0,0,0,0.05);
     --font-main: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-    /* "only" opts out of browser force-dark modes (Chrome "Darken websites",
-       Samsung Internet dark mode), which otherwise repaint the light theme dark */
-    color-scheme: only light;
+    /* Browser force-dark modes (Chrome "Darken websites", Samsung Internet dark
+       mode) repaint any page that doesn't say it handles dark itself. Newer
+       browsers honor "only", but many phones run engines that skip a page only
+       when its color-scheme includes "dark". So the light theme lists both, and
+       the system colors that would then turn dark are pinned below. */
+    color-scheme: light dark only;
 }
 
 /* Dark mode: warm, low-glare colors for late-night study. The theme is set on
@@ -37,8 +40,13 @@
     --tag-bg: rgba(255,255,255,0.06);
     --panel-gradient: linear-gradient(135deg, #2a2622 0%, #3a3027 100%);
     --quote-mark: rgba(255,255,255,0.06);
-    color-scheme: only dark;
+    color-scheme: dark only;
 }
+
+/* Keep the light theme light when the phone is in dark mode: with "light dark"
+   above, default control and scrollbar colors would follow the system */
+html { background-color: var(--bg-main); scrollbar-color: var(--border-strong) var(--bg-main); }
+button, input, select, textarea { color: var(--text-dark); }
 
 * {
     box-sizing: border-box;
