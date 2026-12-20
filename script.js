@@ -618,8 +618,8 @@ function applyTheme(theme) {
         themeToggle.title = `Switch to ${next} mode`;
     }
     if (themeToggleLabel) themeToggleLabel.textContent = next === 'dark' ? 'Dark' : 'Light';
-    // "only" keeps browser force-dark modes from repainting the light theme
-    if (colorSchemeMeta) colorSchemeMeta.setAttribute('content', `only ${theme}`);
+    // Listing "dark" keeps phone force-dark modes from repainting the light theme (see style.css)
+    if (colorSchemeMeta) colorSchemeMeta.setAttribute('content', theme === 'dark' ? 'dark only' : 'light dark only');
     if (themeColorMeta) themeColorMeta.setAttribute('content', theme === 'dark' ? '#1b1917' : '#302c29');
 }
 
