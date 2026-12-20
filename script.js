@@ -647,6 +647,8 @@ if (themeToggle) {
 if (systemDark) {
     systemDark.addEventListener('change', (e) => {
         if (!savedTheme()) applyTheme(e.matches ? 'dark' : 'light');
+        // The browser's own darkening usually follows the system setting too
+        if (window.quietudeForcedDark) window.quietudeForcedDark();
     });
 }
 

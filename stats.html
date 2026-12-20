@@ -17,6 +17,20 @@
                 }
                 document.documentElement.setAttribute('data-theme', t);
                 document.querySelector('meta[name="color-scheme"]').setAttribute('content', t === 'dark' ? 'dark only' : 'light dark only');
+                // Some phone browsers darken every page in dark mode and ignore
+                // color-scheme. Spot it: under that darkening, the system Canvas
+                // color turns dark even where the page asks for light only.
+                window.quietudeForcedDark = function () {
+                    var probe = document.createElement('div');
+                    probe.style.cssText = 'color-scheme:only light;background-color:Canvas;position:absolute;visibility:hidden';
+                    document.documentElement.appendChild(probe);
+                    var rgb = (getComputedStyle(probe).backgroundColor.match(/\d+/g) || []).map(Number);
+                    probe.remove();
+                    var dark = rgb.length >= 3 && rgb[0] + rgb[1] + rgb[2] < 384;
+                    if (dark) document.documentElement.setAttribute('data-forced-dark', '');
+                    else document.documentElement.removeAttribute('data-forced-dark');
+                };
+                window.quietudeForcedDark();
             } catch (e) {}
         })();
     </script>
