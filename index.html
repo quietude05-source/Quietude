@@ -258,16 +258,15 @@
         <p class="panel-note" id="reminder-note">Reminders come from your browser, so they're most dependable with Quiétude installed on Android or a computer. For an alert that always arrives, on any phone, add it to your calendar.</p>
     </dialog>
 
-    <!-- Asked once on the first visit, only when stats are set up (people.js) -->
+    <!-- Asked on each visit until a name is given, only when stats are set up (people.js) -->
     <dialog class="quote-dialog panel-dialog" id="name-dialog" aria-labelledby="name-title">
         <form method="dialog" id="name-form">
             <h2 class="panel-title" id="name-title">Welcome to Quiétude.</h2>
             <p class="panel-text">What should we call you?</p>
-            <input type="text" class="search-bar name-input" id="name-input" name="name" maxlength="40" autocomplete="given-name" placeholder="Your name" aria-label="Your name">
-            <p class="panel-note name-notice">Your name and how you use Quiétude (visits, whether you installed it, and whether reminders are on) are shared with the app's owner. Skip to stay anonymous.</p>
+            <input type="text" class="search-bar name-input" id="name-input" name="name" maxlength="40" autocomplete="given-name" placeholder="Your name" aria-label="Your name" required pattern=".*\S.*">
+            <p class="panel-note name-notice">A name makes this quiet corner a little more yours. Only Quiétude's creator sees it, along with how you use the app.</p>
             <div class="action-buttons dialog-actions name-actions">
                 <button type="submit" class="btn btn-primary" id="name-save" value="save">Save</button>
-                <button type="submit" class="btn" id="name-skip" value="skip" formnovalidate>Skip</button>
             </div>
         </form>
     </dialog>

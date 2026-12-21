@@ -2,8 +2,7 @@
 //
 // Each browser gets a random id. With it we send the visitor's name (if they
 // gave one), visits, whether the app is installed, and whether daily
-// reminders are on. Visitors are told this before they type their name, and
-// can skip it. The data goes to a Google Apps Script web app that writes
+// reminders are on. Visitors are told this before they type their name. The data goes to a Google Apps Script web app that writes
 // it to the owner's own Sheet. See setup/STATS-SETUP.md.
 //
 // Nothing is sent (and no name is asked) until SHEET_URL is filled in.
@@ -14,7 +13,6 @@ const QuietudePeople = (() => {
 
     const UID_KEY = 'quietude_uid';
     const NAME_KEY = 'quietude_name';
-    const ASKED_KEY = 'quietude_name_asked';
     const INSTALLED_KEY = 'quietude_installed';
 
     const enabled = /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(SHEET_URL);
@@ -103,15 +101,13 @@ const QuietudePeople = (() => {
     return {
         enabled,
         getName: () => read(NAME_KEY),
-        // True the first time only; after a Save or Skip we never ask again
-        shouldAsk: () => enabled && !read(NAME_KEY) && !read(ASKED_KEY),
+        // Asked on every visit until a name is saved
+        shouldAsk: () => enabled && !read(NAME_KEY),
         setName(name) {
             const clean = cleanName(name);
             write(NAME_KEY, clean);
-            write(ASKED_KEY, '1');
             return clean;
         },
-        skipName() { write(ASKED_KEY, '1'); },
         markInstalled() { write(INSTALLED_KEY, read(INSTALLED_KEY) || new Date().toISOString()); },
         setReminders(on) { remindersOn = Boolean(on); },
         sendVisit,
