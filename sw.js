@@ -2,7 +2,7 @@
 //
 // Bump CACHE_VERSION whenever index.html, style.css, script.js, the icons
 // quotes.js or daily.js change, so returning visitors get the new files instead of the cached ones.
-const CACHE_VERSION = 'v13';
+const CACHE_VERSION = 'v14';
 const CACHE_NAME = `quietude-${CACHE_VERSION}`;
 
 // The quote list and the day's pick, for the daily reminder
@@ -15,6 +15,7 @@ const APP_SHELL = [
     './quotes.js',
     './daily.js',
     './stats.js',
+    './people.js',
     './script.js',
     './manifest.json',
     './icon-192.png',

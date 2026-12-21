@@ -671,6 +671,10 @@ if (installBtn) {
 // Hide the button once the app has been installed
 window.addEventListener('appinstalled', () => {
     countStat('installs');
+    if (typeof QuietudePeople !== 'undefined') {
+        QuietudePeople.markInstalled();
+        QuietudePeople.send('installed');
+    }
     deferredPrompt = null;
     if (installBtn) installBtn.hidden = true;
 });
@@ -915,6 +919,7 @@ async function enableReminder({ quiet = false } = {}) {
     // Already past today's time: start tomorrow rather than nudging straight away
     if (isPastReminderTime()) reminder.lastShown = QuietudeDaily.localDateKey();
     await saveReminder();
+    reportReminders('reminders-on');
     const background = await registerReminderSync();
     if (!quiet) {
         setReminderStatus(background
@@ -988,6 +993,7 @@ if (reminderDialog && btnReminder) {
             reminder.enabled = false;
             reminder.turnedOff = true;
             await saveReminder();
+            reportReminders('reminders-off');
             await unregisterReminderSync();
             setReminderStatus('Reminder off.');
         }
@@ -1026,6 +1032,8 @@ loadReminder().then(async saved => {
     updateReminderUI();
     if (reminder.enabled) registerReminderSync();
     setInterval(checkReminderDue, 30 * 1000);
+    reportReminders();
+    startPeopleVisit();
     askForAlertsOnVisit();
 });
 
@@ -1076,3 +1084,71 @@ function askForAlertsOnVisit() {
     // Browsers that need a tap may leave the request waiting; be ready to ask on the first tap too
     setTimeout(() => { if (!settled && Notification.permission === 'default') askOnFirstTap(); }, 1500);
 }
+
+// --- NAME AND PER-PERSON STATS (people.js) ---
+// Ask for a name once, then tell the owner's Sheet about the visit. Does
+// nothing until stats are set up, and never gets in the way of the app.
+const hasPeople = typeof QuietudePeople !== 'undefined' && QuietudePeople.enabled;
+const nameDialog = document.getElementById('name-dialog');
+const nameForm = document.getElementById('name-form');
+const nameInput = document.getElementById('name-input');
+const nameLine = document.getElementById('name-line');
+const nameLineText = document.getElementById('name-line-text');
+const nameChange = document.getElementById('name-change');
+
+// Remember the reminder state for the next report; send it now if an event is given
+function reportReminders(event) {
+    if (!hasPeople) return;
+    QuietudePeople.setReminders(reminder.enabled && notificationsSupported && Notification.permission === 'granted');
+    if (event) QuietudePeople.send(event);
+}
+
+function updateNameLine() {
+    if (!nameLine) return;
+    nameLine.hidden = !hasPeople;
+    const name = hasPeople ? QuietudePeople.getName() : '';
+    nameLineText.textContent = name
+        ? `You're shown to the app's owner as ${name}.`
+        : "You're anonymous to the app's owner.";
+    nameChange.textContent = name ? 'Change' : 'Add your name';
+}
+
+function openNameDialog() {
+    nameInput.value = QuietudePeople.getName();
+    nameDialog.showModal();
+}
+
+let sendVisitAfterName = false;
+
+function startPeopleVisit() {
+    if (!hasPeople) return;
+    if (QuietudePeople.shouldAsk() && nameDialog && nameDialog.showModal) {
+        sendVisitAfterName = true;
+        openNameDialog();
+    } else {
+        QuietudePeople.sendVisit();
+    }
+}
+
+if (hasPeople && nameDialog && nameForm) {
+    nameDialog.addEventListener('close', () => {
+        const before = QuietudePeople.getName();
+        if (nameDialog.returnValue === 'save' && nameInput.value.trim()) {
+            QuietudePeople.setName(nameInput.value);
+        } else if (nameDialog.returnValue === 'save' && !nameInput.value.trim() && before) {
+            QuietudePeople.setName(''); // cleared: anonymous from now on
+        } else {
+            QuietudePeople.skipName();
+        }
+        const after = QuietudePeople.getName();
+        if (sendVisitAfterName) {
+            sendVisitAfterName = false;
+            QuietudePeople.sendVisit();
+        } else if (after !== before) {
+            QuietudePeople.send('name-changed');
+        }
+        updateNameLine();
+    });
+    if (nameChange) nameChange.addEventListener('click', openNameDialog);
+}
+updateNameLine();
