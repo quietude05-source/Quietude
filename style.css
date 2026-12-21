@@ -245,6 +245,42 @@ main { flex: 1; display: flex; flex-direction: column; }
 .dialog-close:hover { color: var(--text-dark); background-color: var(--bg-secondary); }
 @keyframes dialog-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 
+/* Daily reminder: a quiet pill under the Today actions */
+.calm-row { display: flex; gap: 0.75rem; flex-wrap: wrap; margin-top: 1.5rem; }
+.calm-btn {
+    display: inline-flex; align-items: center; gap: 0.45rem; padding: 0.45rem 0.9rem; border-radius: 20px;
+    border: 1px dashed var(--border-strong); background: transparent; color: var(--text-gray);
+    font-size: 0.85rem; cursor: pointer; transition: all 0.2s;
+}
+.calm-btn svg { width: 16px; height: 16px; }
+.calm-btn:hover { color: var(--text-dark); border-color: var(--accent-brown); }
+.calm-btn.on { border-style: solid; border-color: var(--accent-brown); color: var(--accent-brown); background-color: var(--bg-card); }
+
+/* Settings dialogs reuse the quote dialog's look */
+.panel-title { font-size: 1.6rem; font-weight: 600; letter-spacing: -0.5px; margin-bottom: 0.5rem; padding-right: 2rem; }
+.panel-text { color: var(--text-gray); line-height: 1.5; margin-bottom: 1.5rem; }
+.switch-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+    padding: 0.9rem 0; border-top: 1px solid var(--border-color); font-size: 1rem; cursor: pointer;
+}
+.switch-row:last-of-type { border-bottom: 1px solid var(--border-color); }
+.switch {
+    appearance: none; -webkit-appearance: none; flex-shrink: 0; width: 46px; height: 26px; border-radius: 13px;
+    background-color: var(--border-strong); position: relative; cursor: pointer; transition: background-color 0.2s;
+}
+.switch::after {
+    content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%;
+    background-color: var(--bg-main); transition: transform 0.2s;
+}
+.switch:checked { background-color: var(--accent-brown); }
+.switch:checked::after { transform: translateX(20px); }
+.time-input {
+    padding: 0.45rem 0.8rem; border-radius: 12px; border: 1px solid var(--border-strong);
+    background-color: var(--bg-card); color: var(--text-dark); font: inherit; font-size: 0.95rem;
+}
+.panel-status { min-height: 1.4em; margin: 1rem 0; font-size: 0.9rem; color: var(--accent-brown); line-height: 1.4; }
+.panel-note { margin-top: 1.25rem; font-size: 0.8rem; color: var(--text-gray); line-height: 1.5; }
+
 .faves-backup { display: flex; gap: 0.75rem; align-items: center; flex-wrap: wrap; margin-bottom: 0.75rem; }
 .faves-backup-status { font-size: 0.85rem; color: var(--accent-brown); }
 .faves-backup-note { font-size: 0.85rem; color: var(--text-gray); margin-bottom: 2rem; }
@@ -281,6 +317,7 @@ main:focus { outline: none; }
     .install-btn, .install-btn svg { animation: none !important; }
     .quote-card:hover { transform: none; }
     .quote-dialog[open] { animation: none; }
+    .switch, .switch::after { transition: none; }
 }
 
 @media (max-width: 768px) {

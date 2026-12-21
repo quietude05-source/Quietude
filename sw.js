@@ -1,15 +1,19 @@
 // Quiétude service worker: keeps the app working with no connection.
 //
 // Bump CACHE_VERSION whenever index.html, style.css, script.js, the icons
-// or quotes.js change, so returning visitors get the new files instead of the cached ones.
-const CACHE_VERSION = 'v11';
+// quotes.js or daily.js change, so returning visitors get the new files instead of the cached ones.
+const CACHE_VERSION = 'v12';
 const CACHE_NAME = `quietude-${CACHE_VERSION}`;
+
+// The quote list and the day's pick, for the daily reminder
+importScripts('./quotes.js', './daily.js');
 
 const APP_SHELL = [
     './',
     './index.html',
     './style.css',
     './quotes.js',
+    './daily.js',
     './stats.js',
     './script.js',
     './manifest.json',
@@ -68,5 +72,66 @@ self.addEventListener('fetch', (event) => {
                     return Response.error();
                 })
             )
+    );
+});
+
+// --- DAILY REMINDER ---
+// Settings are written by the page (script.js) into their own cache.
+const REMINDER_CACHE = 'qt-reminder';
+const REMINDER_KEY = './__reminder-settings';
+
+async function readReminder() {
+    try {
+        const res = await (await caches.open(REMINDER_CACHE)).match(REMINDER_KEY);
+        return res ? await res.json() : null;
+    } catch (e) {
+        return null;
+    }
+}
+
+async function writeReminder(settings) {
+    const cache = await caches.open(REMINDER_CACHE);
+    await cache.put(REMINDER_KEY, new Response(JSON.stringify(settings), { headers: { 'Content-Type': 'application/json' } }));
+}
+
+// Show today's quote if the reminder is on, its time has passed and it
+// hasn't been shown yet today.
+async function maybeShowReminder() {
+    const settings = await readReminder();
+    if (!settings || !settings.enabled) return;
+    if (self.Notification && Notification.permission !== 'granted') return;
+
+    const now = new Date();
+    const today = QuietudeDaily.localDateKey(now);
+    const [h, m] = String(settings.time || '12:00').split(':').map(Number);
+    if (settings.lastShown === today || now.getHours() * 60 + now.getMinutes() < h * 60 + m) return;
+
+    settings.lastShown = today;
+    await writeReminder(settings);
+    const [text, author] = QuietudeDaily.quoteForDate(now);
+    await self.registration.showNotification('Your quote for today', {
+        body: `“${text}”\n— ${author}`,
+        icon: 'icon-192.png',
+        badge: 'icon-192.png',
+        tag: 'quietude-daily',
+        data: { url: './' }
+    });
+}
+
+// The browser wakes us now and then (installed app, Chromium browsers)
+self.addEventListener('periodicsync', (event) => {
+    if (event.tag === 'quietude-daily-reminder') event.waitUntil(maybeShowReminder());
+});
+
+// Tapping the notification opens the app, or brings it forward if it's open
+self.addEventListener('notificationclick', (event) => {
+    event.notification.close();
+    const target = new URL((event.notification.data && event.notification.data.url) || './', self.registration.scope).href;
+    event.waitUntil(
+        self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((windows) => {
+            const open = windows.find((w) => w.url.startsWith(self.registration.scope));
+            if (open) return open.focus();
+            return self.clients.openWindow(target);
+        })
     );
 });

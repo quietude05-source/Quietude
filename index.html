@@ -107,6 +107,14 @@
                     </button>
                 </div>
                 <div class="tip" aria-hidden="true">Tip: press <kbd>Space</kbd> or <kbd>→</kbd> for a new quote, <kbd>←</kbd> to go back.</div>
+
+                <!-- Daily reminder with the day's quote -->
+                <div class="calm-row">
+                    <button type="button" class="calm-btn" id="btn-reminder" aria-haspopup="dialog">
+                        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+                        <span id="reminder-btn-label">Daily reminder</span>
+                    </button>
+                </div>
             </div>
             <div class="today-right" aria-hidden="true">
                 <div class="quote-mark-bg">“</div>
@@ -220,9 +228,40 @@
         </div>
     </dialog>
 
+    <!-- Daily reminder settings -->
+    <dialog class="quote-dialog panel-dialog" id="reminder-dialog" aria-labelledby="reminder-title">
+        <button type="button" class="dialog-close" data-close aria-label="Close">
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+        <h2 class="panel-title" id="reminder-title">Daily reminder</h2>
+        <p class="panel-text">A gentle nudge each day with the day's quote.</p>
+
+        <label class="switch-row">
+            <span>Remind me every day</span>
+            <input type="checkbox" class="switch" id="reminder-enabled">
+        </label>
+        <label class="switch-row">
+            <span>At</span>
+            <input type="time" class="time-input" id="reminder-time" value="12:00" step="300">
+        </label>
+
+        <p class="panel-status" id="reminder-status" role="status" aria-live="polite"></p>
+
+        <div class="action-buttons dialog-actions">
+            <button type="button" class="btn" id="reminder-test">
+                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9M13.73 21a2 2 0 0 1-3.46 0"/></svg> Send a test
+            </button>
+            <button type="button" class="btn" id="reminder-calendar" title="A repeating calendar event with an alarm, which works on every device">
+                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg> Add to calendar
+            </button>
+        </div>
+        <p class="panel-note" id="reminder-note">Reminders come from your browser, so they're most dependable with Quiétude installed on Android or a computer. For an alert that always arrives, on any phone, add it to your calendar.</p>
+    </dialog>
+
     <div id="sr-status" class="visually-hidden" role="status" aria-live="polite"></div>
 
     <script src="quotes.js"></script>
+    <script src="daily.js"></script>
     <script src="stats.js"></script>
     <script src="script.js"></script>
 </body>
