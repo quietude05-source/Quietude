@@ -10,7 +10,7 @@
 // Every call fails silently so offline use is never affected.
 const QuietudePeople = (() => {
     // The web app URL from the Apps Script deployment (ends in /exec)
-    const SHEET_URL = '';
+    const SHEET_URL = 'https://script.google.com/macros/s/AKfycbwx-D1R2FG20ROJkZyDacM28Cuqm4yiWRw4D5kUsnSvhqaJgaFH_attNTMmHHSkgXDbzw/exec';
 
     const UID_KEY = 'quietude_uid';
     const NAME_KEY = 'quietude_name';
