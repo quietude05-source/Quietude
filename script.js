@@ -776,7 +776,7 @@ function requestPersistentStorage() {
 if (savedLikes.length > 0) requestPersistentStorage();
 
 // --- DAILY REMINDER ---
-// An optional notification each day (12 noon unless changed) with the day's
+// An optional notification each day at 12 noon with the day's
 // quote. There's no server: the notification is shown either by this page,
 // while it's open, or by the service worker when the browser wakes it with
 // periodic background sync (installed app, Chrome / Edge / Samsung Internet).
@@ -785,13 +785,14 @@ if (savedLikes.length > 0) requestPersistentStorage();
 const REMINDER_CACHE = 'qt-reminder';        // not "quietude-": sw.js clears those on updates
 const REMINDER_KEY = './__reminder-settings';
 const REMINDER_SYNC_TAG = 'quietude-daily-reminder';
-const REMINDER_DEFAULT = { enabled: false, time: '12:00', lastShown: '' };
+// The time is fixed at 12 noon; it's stored so the service worker reads it from one place
+const REMINDER_TIME = '12:00';
+const REMINDER_DEFAULT = { enabled: false, time: REMINDER_TIME, lastShown: '' };
 
 const reminderDialog = document.getElementById('reminder-dialog');
 const btnReminder = document.getElementById('btn-reminder');
 const reminderBtnLabel = document.getElementById('reminder-btn-label');
 const reminderEnabled = document.getElementById('reminder-enabled');
-const reminderTime = document.getElementById('reminder-time');
 const reminderStatus = document.getElementById('reminder-status');
 const reminderTest = document.getElementById('reminder-test');
 const reminderCalendar = document.getElementById('reminder-calendar');
@@ -804,11 +805,11 @@ async function loadReminder() {
     try {
         const cache = await caches.open(REMINDER_CACHE);
         const res = await cache.match(REMINDER_KEY);
-        if (res) return { ...REMINDER_DEFAULT, ...(await res.json()) };
+        if (res) return { ...REMINDER_DEFAULT, ...(await res.json()), time: REMINDER_TIME };
     } catch (e) { /* fall back to localStorage */ }
     try {
         const saved = JSON.parse(localStorage.getItem('quietude_reminder'));
-        if (saved) return { ...REMINDER_DEFAULT, ...saved };
+        if (saved) return { ...REMINDER_DEFAULT, ...saved, time: REMINDER_TIME };
     } catch (e) {}
     return { ...REMINDER_DEFAULT };
 }
@@ -826,13 +827,6 @@ function reminderMinutes(time) {
     return (h || 0) * 60 + (m || 0);
 }
 
-function formatReminderTime(time) {
-    const mins = reminderMinutes(time);
-    const d = new Date();
-    d.setHours(Math.floor(mins / 60), mins % 60, 0, 0);
-    return d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
-}
-
 function isPastReminderTime(now = new Date()) {
     return now.getHours() * 60 + now.getMinutes() >= reminderMinutes(reminder.time);
 }
@@ -843,11 +837,10 @@ function setReminderStatus(message) {
 
 function updateReminderUI() {
     if (reminderEnabled) reminderEnabled.checked = reminder.enabled;
-    if (reminderTime) reminderTime.value = reminder.time;
     if (btnReminder) btnReminder.classList.toggle('on', reminder.enabled);
     if (reminderBtnLabel) {
         reminderBtnLabel.textContent = reminder.enabled
-            ? `Reminder at ${formatReminderTime(reminder.time)}`
+            ? 'Reminder on · 12 noon'
             : 'Daily reminder';
     }
 }
@@ -922,8 +915,8 @@ async function enableReminder() {
     await saveReminder();
     const background = await registerReminderSync();
     setReminderStatus(background
-        ? `On. You'll get today's quote at ${formatReminderTime(reminder.time)}, even with the app closed.`
-        : `On. You'll get today's quote at ${formatReminderTime(reminder.time)} while Quiétude is open in your browser. Install the app for reminders when it's closed.`);
+        ? "On. You'll get today's quote at 12 noon, even with the app closed."
+        : "On. You'll get today's quote at 12 noon while Quiétude is open in your browser. Install the app for reminders when it's closed.");
     return true;
 }
 
@@ -993,16 +986,6 @@ if (reminderDialog && btnReminder) {
             setReminderStatus('Reminder off.');
         }
         updateReminderUI();
-    });
-
-    reminderTime.addEventListener('change', async () => {
-        if (!/^\d{2}:\d{2}$/.test(reminderTime.value)) return;
-        reminder.time = reminderTime.value;
-        // A new time later today should still ring today
-        reminder.lastShown = reminder.enabled && isPastReminderTime() ? QuietudeDaily.localDateKey() : '';
-        await saveReminder();
-        updateReminderUI();
-        if (reminder.enabled) setReminderStatus(`Reminder moved to ${formatReminderTime(reminder.time)}.`);
     });
 
     reminderTest.addEventListener('click', async () => {
