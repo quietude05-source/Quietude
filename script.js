@@ -787,7 +787,8 @@ const REMINDER_KEY = './__reminder-settings';
 const REMINDER_SYNC_TAG = 'quietude-daily-reminder';
 // The time is fixed at 12 noon; it's stored so the service worker reads it from one place
 const REMINDER_TIME = '12:00';
-const REMINDER_DEFAULT = { enabled: false, time: REMINDER_TIME, lastShown: '' };
+// turnedOff: the person switched reminders off themselves, so never turn them back on for them
+const REMINDER_DEFAULT = { enabled: false, turnedOff: false, time: REMINDER_TIME, lastShown: '' };
 
 const reminderDialog = document.getElementById('reminder-dialog');
 const btnReminder = document.getElementById('btn-reminder');
@@ -840,7 +841,7 @@ function updateReminderUI() {
     if (btnReminder) btnReminder.classList.toggle('on', reminder.enabled);
     if (reminderBtnLabel) {
         reminderBtnLabel.textContent = reminder.enabled
-            ? 'Reminder on · 12 noon'
+            ? 'Reminder on'
             : 'Daily reminder';
     }
 }
@@ -898,7 +899,7 @@ async function checkReminderDue() {
     try { await showReminderNotification(); } catch (e) { console.error('Reminder failed:', e); }
 }
 
-async function enableReminder() {
+async function enableReminder({ quiet = false } = {}) {
     if (!notificationsSupported) {
         setReminderStatus("This browser can't show notifications. Use Add to calendar instead.");
         return false;
@@ -910,13 +911,17 @@ async function enableReminder() {
         return false;
     }
     reminder.enabled = true;
+    reminder.turnedOff = false;
     // Already past today's time: start tomorrow rather than nudging straight away
     if (isPastReminderTime()) reminder.lastShown = QuietudeDaily.localDateKey();
     await saveReminder();
     const background = await registerReminderSync();
-    setReminderStatus(background
-        ? "On. You'll get today's quote at 12 noon, even with the app closed."
-        : "On. You'll get today's quote at 12 noon while Quiétude is open in your browser. Install the app for reminders when it's closed.");
+    if (!quiet) {
+        setReminderStatus(background
+            ? "On. You'll get the day's quote every day, even with the app closed."
+            : "On. You'll get the day's quote every day while Quiétude is open in your browser. Install the app for reminders when it's closed.");
+    }
+    updateReminderUI();
     return true;
 }
 
@@ -981,6 +986,7 @@ if (reminderDialog && btnReminder) {
             if (!ok) reminderEnabled.checked = false;
         } else {
             reminder.enabled = false;
+            reminder.turnedOff = true;
             await saveReminder();
             await unregisterReminderSync();
             setReminderStatus('Reminder off.');
@@ -1020,4 +1026,53 @@ loadReminder().then(async saved => {
     updateReminderUI();
     if (reminder.enabled) registerReminderSync();
     setInterval(checkReminderDue, 30 * 1000);
+    askForAlertsOnVisit();
 });
+
+// --- ASK FOR ALERTS ON THE FIRST VISIT ---
+// Show the browser's "allow notifications" prompt as soon as someone arrives,
+// and turn the daily reminder on the moment they allow it. Chrome and Edge
+// let a page ask straight away. Firefox and Safari only show the prompt
+// after a tap or key press, so if the first try doesn't show it, ask again
+// on the visitor's first tap anywhere on the page.
+function askForAlertsOnVisit() {
+    if (!notificationsSupported || reminder.turnedOff) return;
+
+    // Allowed earlier (or on another visit): just make sure reminders are on
+    if (Notification.permission === 'granted') {
+        if (!reminder.enabled) enableReminder({ quiet: true });
+        return;
+    }
+    if (Notification.permission !== 'default') return; // blocked: never nag
+
+    const ask = async () => {
+        try {
+            const result = await Notification.requestPermission();
+            if (result === 'granted') await enableReminder({ quiet: true });
+            return result;
+        } catch (e) {
+            return 'default';
+        }
+    };
+
+    let tapReady = false;
+    const askOnFirstTap = () => {
+        if (tapReady) return;
+        tapReady = true;
+        const onTap = () => {
+            document.removeEventListener('click', onTap, true);
+            document.removeEventListener('keydown', onTap, true);
+            if (Notification.permission === 'default') ask();
+        };
+        document.addEventListener('click', onTap, true);
+        document.addEventListener('keydown', onTap, true);
+    };
+
+    let settled = false;
+    ask().then(result => {
+        settled = true;
+        if (result === 'default') askOnFirstTap();
+    });
+    // Browsers that need a tap may leave the request waiting; be ready to ask on the first tap too
+    setTimeout(() => { if (!settled && Notification.permission === 'default') askOnFirstTap(); }, 1500);
+}
