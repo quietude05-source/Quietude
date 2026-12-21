@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <!-- Unlisted: not linked from the app, not in the sitemap, and kept out of search results.
+         The data itself needs the password set in the Google Apps Script. -->
+    <meta name="robots" content="noindex, nofollow">
+    <title>People | Quiétude stats</title>
+    <meta name="color-scheme" content="only light">
+    <meta name="theme-color" content="#302c29">
+    <script>
+        (function () {
+            try {
+                var t = localStorage.getItem('quietude_theme');
+                if (t !== 'dark' && t !== 'light') {
+                    t = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+                }
+                document.documentElement.setAttribute('data-theme', t);
+                document.querySelector('meta[name="color-scheme"]').setAttribute('content', 'only ' + t);
+            } catch (e) {}
+        })();
+    </script>
+    <link rel="icon" href="icon-192.png">
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .stats-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; margin-bottom: 2rem; }
+        .stats-status { color: var(--text-gray); font-size: 0.9rem; }
+        .summary { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-bottom: 2rem; }
+        .summary-chip { background-color: var(--bg-card); border: 1px solid var(--border-color); border-radius: 14px; padding: 0.8rem 1.1rem; }
+        .summary-chip b { display: block; font-size: 1.6rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+        .summary-chip span { font-size: 0.8rem; color: var(--text-gray); }
+        .section-title { font-size: 1.3rem; font-weight: 600; margin: 2.5rem 0 1rem; }
+        .table-wrap { overflow-x: auto; border: 1px solid var(--border-color); border-radius: 16px; background-color: var(--bg-card); }
+        table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+        th, td { text-align: left; padding: 0.8rem 1rem; border-bottom: 1px solid var(--border-color); white-space: nowrap; }
+        th { font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.8px; color: var(--accent-brown); background-color: var(--bg-secondary); position: sticky; top: 0; }
+        tr:last-child td { border-bottom: none; }
+        td.num { font-variant-numeric: tabular-nums; text-align: right; }
+        th.num { text-align: right; }
+        .anon { color: var(--text-gray); font-style: italic; }
+        .pill { display: inline-block; padding: 0.15rem 0.6rem; border-radius: 10px; font-size: 0.8rem; background-color: var(--tag-bg); color: var(--text-gray); }
+        .pill.yes { background-color: var(--accent-brown); color: var(--on-accent); }
+        .sub { display: block; font-size: 0.75rem; color: var(--text-gray); margin-top: 0.15rem; }
+        .login { max-width: 420px; }
+        .login .search-bar { width: 100%; margin-bottom: 1rem; }
+        .login-error { color: var(--red-heart); font-size: 0.9rem; min-height: 1.4em; margin-top: 0.75rem; }
+        .stats-footnote { color: var(--text-gray); font-size: 0.85rem; line-height: 1.6; max-width: 640px; margin-top: 2rem; }
+        @media (max-width: 768px) { .page-header { font-size: 2.2rem; } th, td { padding: 0.7rem 0.75rem; } }
+    </style>
+</head>
+<body>
+    <nav aria-label="Main">
+        <a class="logo" href="./" style="color: inherit; text-decoration: none;">Quiétude.</a>
+        <div class="nav-links">
+            <a class="nav-btn" href="stats.html" style="text-decoration: none;">Overview</a>
+            <a class="nav-btn active" href="stats-people.html" aria-current="page" style="text-decoration: none;">People</a>
+        </div>
+    </nav>
+
+    <main id="main" class="page-container">
+        <div class="quote-label" style="margin-bottom:1rem;">Stats</div>
+        <h1 class="page-header">People.</h1>
+        <p class="page-subtitle">Everyone who has opened the app, with their visits, install status and reminders.</p>
+
+        <!-- Not set up yet -->
+        <div id="not-setup" hidden>
+            <p class="stats-footnote" style="margin-top:0;">The private Google Sheet isn't connected yet, so names and per-person activity aren't being collected. Follow <code>setup/STATS-SETUP.md</code> in the repository to connect it.</p>
+        </div>
+
+        <!-- Password -->
+        <form class="login" id="login" hidden>
+            <label class="panel-text" for="password" style="display:block;">Enter your stats password.</label>
+            <input type="password" class="search-bar" id="password" autocomplete="current-password" required>
+            <label class="panel-note" style="display:flex; gap:0.5rem; align-items:center; margin: 0 0 1rem;">
+                <input type="checkbox" id="remember" checked> Remember on this device
+            </label>
+            <button type="submit" class="btn btn-primary">Show people</button>
+            <p class="login-error" id="login-error" role="alert"></p>
+        </form>
+
+        <!-- Data -->
+        <div id="data" hidden>
+            <div class="stats-bar">
+                <button type="button" class="btn btn-primary" id="btn-refresh">
+                    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M23 4v6h-6M1 20v-6h6"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg> Refresh
+                </button>
+                <input type="search" class="search-bar" id="filter" placeholder="Search names or devices" aria-label="Search names or devices">
+                <button type="button" class="link-btn" id="btn-logout" style="margin:0;">Forget password</button>
+                <span class="stats-status" id="status" role="status" aria-live="polite"></span>
+            </div>
+
+            <div class="summary" id="summary"></div>
+
+            <h2 class="section-title">Everyone</h2>
+            <div class="table-wrap">
+                <table>
+                    <thead><tr>
+                        <th>Name</th><th class="num">Visits</th><th>First visit</th><th>Last visit</th>
+                        <th>Installed</th><th>Reminders</th><th>Device</th>
+                    </tr></thead>
+                    <tbody id="people-body"></tbody>
+                </table>
+            </div>
+
+            <h2 class="section-title">Recent activity</h2>
+            <div class="table-wrap">
+                <table>
+                    <thead><tr><th>When</th><th>Who</th><th>What</th><th>Device</th></tr></thead>
+                    <tbody id="activity-body"></tbody>
+                </table>
+            </div>
+
+            <p class="stats-footnote">Times are shown in this device's time zone. People who skipped the name question show as Anonymous. The full data is also in your Google Sheet.</p>
+        </div>
+    </main>
+
+    <footer>
+        <div>Quiétude — a small place for big thoughts.</div>
+    </footer>
+
+    <script src="people.js"></script>
+    <script>
+        (function () {
+            var KEY_STORE = 'quietude_stats_password';
+            var $ = function (id) { return document.getElementById(id); };
+            var people = [], activity = [];
+
+            if (!QuietudePeople.enabled) { $('not-setup').hidden = false; return; }
+
+            function savedKey() {
+                try { return localStorage.getItem(KEY_STORE) || sessionStorage.getItem(KEY_STORE) || ''; } catch (e) { return ''; }
+            }
+            function storeKey(key, remember) {
+                try {
+                    localStorage.removeItem(KEY_STORE); sessionStorage.removeItem(KEY_STORE);
+                    if (key) (remember ? localStorage : sessionStorage).setItem(KEY_STORE, key);
+                } catch (e) {}
+            }
+
+            var fmt = new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' });
+            var fmtDay = new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+            function when(iso, dayOnly) {
+                if (!iso) return '';
+                var d = new Date(iso);
+                return isNaN(d) ? '' : (dayOnly ? fmtDay : fmt).format(d);
+            }
+            function cell(row, content, cls) {
+                var td = document.createElement('td');
+                if (cls) td.className = cls;
+                if (content instanceof Node) td.appendChild(content); else td.textContent = content == null ? '' : String(content);
+                row.appendChild(td);
+                return td;
+            }
+            function nameNode(name) {
+                var span = document.createElement('span');
+                if (name) span.textContent = name;
+                else { span.textContent = 'Anonymous'; span.className = 'anon'; }
+                return span;
+            }
+            function pill(text, yes, sub) {
+                var wrap = document.createElement('span');
+                var p = document.createElement('span');
+                p.className = 'pill' + (yes ? ' yes' : '');
+                p.textContent = text;
+                wrap.appendChild(p);
+                if (sub) {
+                    var s = document.createElement('span');
+                    s.className = 'sub';
+                    s.textContent = sub;
+                    wrap.appendChild(s);
+                }
+                return wrap;
+            }
+            var EVENT_TEXT = {
+                'visit': 'Visited',
+                'installed': 'Installed the app',
+                'reminders-on': 'Turned reminders on',
+                'reminders-off': 'Turned reminders off',
+                'name-changed': 'Changed their name'
+            };
+
+            function render() {
+                var q = $('filter').value.trim().toLowerCase();
+                var match = function (x) { return !q || String(x.name || 'anonymous').toLowerCase().indexOf(q) >= 0 || String(x.device || '').toLowerCase().indexOf(q) >= 0; };
+
+                var installed = people.filter(function (p) { return p.installed === 'Yes'; }).length;
+                var remindersOn = people.filter(function (p) { return p.reminders === 'On'; }).length;
+                var named = people.filter(function (p) { return p.name; }).length;
+                var weekAgo = Date.now() - 7 * 864e5;
+                var active = people.filter(function (p) { return new Date(p.lastVisit).getTime() > weekAgo; }).length;
+                var summary = $('summary');
+                summary.textContent = '';
+                [[people.length, 'People'], [named, 'Gave a name'], [active, 'Visited this week'], [installed, 'Installed'], [remindersOn, 'Reminders on']].forEach(function (c) {
+                    var chip = document.createElement('div');
+                    chip.className = 'summary-chip';
+                    var b = document.createElement('b'); b.textContent = Number(c[0]).toLocaleString();
+                    var s = document.createElement('span'); s.textContent = c[1];
+                    chip.append(b, s);
+                    summary.appendChild(chip);
+                });
+
+                var body = $('people-body');
+                body.textContent = '';
+                var list = people.filter(match).sort(function (a, b) { return new Date(b.lastVisit) - new Date(a.lastVisit); });
+                if (!list.length) {
+                    var r = document.createElement('tr');
+                    cell(r, q ? 'No one matches that search.' : 'No visits yet.').colSpan = 7;
+                    body.appendChild(r);
+                }
+                list.forEach(function (p) {
+                    var r = document.createElement('tr');
+                    cell(r, nameNode(p.name));
+                    cell(r, Number(p.visits || 0).toLocaleString(), 'num');
+                    cell(r, when(p.firstVisit));
+                    cell(r, when(p.lastVisit));
+                    cell(r, pill(p.installed === 'Yes' ? 'Yes' : 'No', p.installed === 'Yes', p.installed === 'Yes' ? when(p.installedOn, true) : ''));
+                    var rem = p.reminders || 'Unknown';
+                    cell(r, pill(rem, rem === 'On', p.remindersChanged ? 'since ' + when(p.remindersChanged, true) : ''));
+                    cell(r, p.device);
+                    body.appendChild(r);
+                });
+
+                var abody = $('activity-body');
+                abody.textContent = '';
+                var acts = activity.filter(match);
+                if (!acts.length) {
+                    var ar = document.createElement('tr');
+                    cell(ar, 'No activity yet.').colSpan = 4;
+                    abody.appendChild(ar);
+                }
+                acts.forEach(function (a) {
+                    var r = document.createElement('tr');
+                    cell(r, when(a.time));
+                    cell(r, nameNode(a.name));
+                    cell(r, EVENT_TEXT[a.event] || a.event);
+                    cell(r, a.device);
+                    abody.appendChild(r);
+                });
+            }
+
+            async function load(key, remember) {
+                $('status').textContent = 'Loading…';
+                $('btn-refresh').disabled = true;
+                try {
+                    var res = await fetch(QuietudePeople.readUrl(key), { cache: 'no-store' });
+                    var data = await res.json();
+                    if (data.error === 'wrong-password') {
+                        storeKey('');
+                        showLogin('That password is wrong. Check the PASSWORD line in your Apps Script.');
+                        return;
+                    }
+                    if (remember !== undefined) storeKey(key, remember);
+                    people = data.people || [];
+                    activity = data.activity || [];
+                    $('login').hidden = true;
+                    $('data').hidden = false;
+                    render();
+                    $('status').textContent = 'Updated ' + new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+                } catch (e) {
+                    if ($('data').hidden) showLogin(navigator.onLine ? "Couldn't reach your Google Sheet. Try again in a minute." : "You're offline. Connect to see the data.");
+                    else $('status').textContent = navigator.onLine ? "Couldn't reach your Google Sheet. Try Refresh." : "You're offline.";
+                } finally {
+                    $('btn-refresh').disabled = false;
+                }
+            }
+
+            function showLogin(error) {
+                $('data').hidden = true;
+                $('login').hidden = false;
+                $('login-error').textContent = error || '';
+                $('password').focus();
+            }
+
+            $('login').addEventListener('submit', function (e) {
+                e.preventDefault();
+                $('login-error').textContent = '';
+                load($('password').value, $('remember').checked);
+            });
+            $('btn-refresh').addEventListener('click', function () { load(savedKey()); });
+            $('filter').addEventListener('input', render);
+            $('btn-logout').addEventListener('click', function () { storeKey(''); $('password').value = ''; showLogin(); });
+
+            var key = savedKey();
+            if (key) load(key); else showLogin();
+        })();
+    </script>
+</body>
+</html>

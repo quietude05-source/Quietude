@@ -281,6 +281,13 @@ main { flex: 1; display: flex; flex-direction: column; }
 .panel-status { min-height: 1.4em; margin: 1rem 0; font-size: 0.9rem; color: var(--accent-brown); line-height: 1.4; }
 .panel-note { margin-top: 1.25rem; font-size: 0.8rem; color: var(--text-gray); line-height: 1.5; }
 
+/* First-visit name question */
+.name-input { width: 100%; margin-bottom: 0.25rem; }
+.name-notice { margin-top: 0.75rem; margin-bottom: 1.5rem; }
+.name-actions { margin-top: 0; }
+.name-line { margin-top: 2.5rem; font-size: 0.9rem; color: var(--text-gray); }
+.name-line .link-btn { margin: 0 0 0 0.5rem; }
+
 .faves-backup { display: flex; gap: 0.75rem; align-items: center; flex-wrap: wrap; margin-bottom: 0.75rem; }
 .faves-backup-status { font-size: 0.85rem; color: var(--accent-brown); }
 .faves-backup-note { font-size: 0.85rem; color: var(--text-gray); margin-bottom: 2rem; }
