@@ -182,41 +182,8 @@ window.toggleLike = function(id) {
 };
 
 // --- QUOTE OF THE DAY ---
-// Every visitor sees the same quote on the same date. The quotes are put in a
-// fixed shuffled order and each day takes the next one, so no quote repeats
-// until the whole library has been shown.
-
-// Small seeded random generator, so the shuffle is the same on every device
-function seededRandom(seed) {
-    return function() {
-        seed |= 0; seed = seed + 0x6D2B79F5 | 0;
-        let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
-        t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
-        return ((t ^ t >>> 14) >>> 0) / 4294967296;
-    };
-}
-
-function shuffle(list, random = Math.random) {
-    const arr = list.slice();
-    for (let i = arr.length - 1; i > 0; i--) {
-        const j = Math.floor(random() * (i + 1));
-        [arr[i], arr[j]] = [arr[j], arr[i]];
-    }
-    return arr;
-}
-
-const dailyOrder = shuffle(uniqueIds, seededRandom(5052025));
-
-function localDateKey(date = new Date()) {
-    const pad = n => String(n).padStart(2, '0');
-    return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
-}
-
-function quoteIdForDate(date = new Date()) {
-    // Whole days since 1 Jan 1970, counted on the visitor's local calendar
-    const dayNumber = Math.floor(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86400000);
-    return dailyOrder[dayNumber % dailyOrder.length];
-}
+// The day's pick lives in daily.js, shared with the service worker.
+const { localDateKey, quoteIdForDate } = QuietudeDaily;
 
 function showTodaysQuote() {
     todayKey = localDateKey();
@@ -807,3 +774,250 @@ function requestPersistentStorage() {
 }
 
 if (savedLikes.length > 0) requestPersistentStorage();
+
+// --- DAILY REMINDER ---
+// An optional notification each day at 12 noon with the day's
+// quote. There's no server: the notification is shown either by this page,
+// while it's open, or by the service worker when the browser wakes it with
+// periodic background sync (installed app, Chrome / Edge / Samsung Internet).
+// Settings are kept with the Cache API so the service worker can read them.
+// "Add to calendar" gives a repeating calendar alarm that works everywhere.
+const REMINDER_CACHE = 'qt-reminder';        // not "quietude-": sw.js clears those on updates
+const REMINDER_KEY = './__reminder-settings';
+const REMINDER_SYNC_TAG = 'quietude-daily-reminder';
+// The time is fixed at 12 noon; it's stored so the service worker reads it from one place
+const REMINDER_TIME = '12:00';
+const REMINDER_DEFAULT = { enabled: false, time: REMINDER_TIME, lastShown: '' };
+
+const reminderDialog = document.getElementById('reminder-dialog');
+const btnReminder = document.getElementById('btn-reminder');
+const reminderBtnLabel = document.getElementById('reminder-btn-label');
+const reminderEnabled = document.getElementById('reminder-enabled');
+const reminderStatus = document.getElementById('reminder-status');
+const reminderTest = document.getElementById('reminder-test');
+const reminderCalendar = document.getElementById('reminder-calendar');
+
+let reminder = { ...REMINDER_DEFAULT };
+
+const notificationsSupported = 'Notification' in window && 'serviceWorker' in navigator;
+
+async function loadReminder() {
+    try {
+        const cache = await caches.open(REMINDER_CACHE);
+        const res = await cache.match(REMINDER_KEY);
+        if (res) return { ...REMINDER_DEFAULT, ...(await res.json()), time: REMINDER_TIME };
+    } catch (e) { /* fall back to localStorage */ }
+    try {
+        const saved = JSON.parse(localStorage.getItem('quietude_reminder'));
+        if (saved) return { ...REMINDER_DEFAULT, ...saved, time: REMINDER_TIME };
+    } catch (e) {}
+    return { ...REMINDER_DEFAULT };
+}
+
+async function saveReminder() {
+    try { localStorage.setItem('quietude_reminder', JSON.stringify(reminder)); } catch (e) {}
+    try {
+        const cache = await caches.open(REMINDER_CACHE);
+        await cache.put(REMINDER_KEY, new Response(JSON.stringify(reminder), { headers: { 'Content-Type': 'application/json' } }));
+    } catch (e) {}
+}
+
+function reminderMinutes(time) {
+    const [h, m] = String(time || '12:00').split(':').map(Number);
+    return (h || 0) * 60 + (m || 0);
+}
+
+function isPastReminderTime(now = new Date()) {
+    return now.getHours() * 60 + now.getMinutes() >= reminderMinutes(reminder.time);
+}
+
+function setReminderStatus(message) {
+    if (reminderStatus) reminderStatus.textContent = message;
+}
+
+function updateReminderUI() {
+    if (reminderEnabled) reminderEnabled.checked = reminder.enabled;
+    if (btnReminder) btnReminder.classList.toggle('on', reminder.enabled);
+    if (reminderBtnLabel) {
+        reminderBtnLabel.textContent = reminder.enabled
+            ? 'Reminder on · 12 noon'
+            : 'Daily reminder';
+    }
+}
+
+// Ask the browser to wake the service worker now and then, so the reminder
+// can arrive with the app closed. Only installed apps in Chromium browsers
+// get this; elsewhere it quietly does nothing.
+async function registerReminderSync() {
+    try {
+        const reg = await navigator.serviceWorker.ready;
+        if (!('periodicSync' in reg)) return false;
+        const perm = await navigator.permissions.query({ name: 'periodic-background-sync' });
+        if (perm.state !== 'granted') return false;
+        await reg.periodicSync.register(REMINDER_SYNC_TAG, { minInterval: 60 * 60 * 1000 });
+        return true;
+    } catch (e) {
+        return false;
+    }
+}
+
+async function unregisterReminderSync() {
+    try {
+        const reg = await navigator.serviceWorker.ready;
+        if ('periodicSync' in reg) await reg.periodicSync.unregister(REMINDER_SYNC_TAG);
+    } catch (e) {}
+}
+
+function reminderNotification(date = new Date()) {
+    const [text, author] = QuietudeDaily.quoteForDate(date);
+    return {
+        title: 'Your quote for today',
+        options: {
+            body: `“${text}”\n— ${author}`,
+            icon: 'icon-192.png',
+            badge: 'icon-192.png',
+            tag: 'quietude-daily',
+            data: { url: './' }
+        }
+    };
+}
+
+async function showReminderNotification(date) {
+    const reg = await navigator.serviceWorker.ready;
+    const { title, options } = reminderNotification(date);
+    await reg.showNotification(title, options);
+}
+
+// While the page is open, show the reminder when its time comes
+async function checkReminderDue() {
+    if (!reminder.enabled || !notificationsSupported || Notification.permission !== 'granted') return;
+    const today = QuietudeDaily.localDateKey();
+    if (reminder.lastShown === today || !isPastReminderTime()) return;
+    reminder.lastShown = today;
+    await saveReminder();
+    try { await showReminderNotification(); } catch (e) { console.error('Reminder failed:', e); }
+}
+
+async function enableReminder() {
+    if (!notificationsSupported) {
+        setReminderStatus("This browser can't show notifications. Use Add to calendar instead.");
+        return false;
+    }
+    let permission = Notification.permission;
+    if (permission === 'default') permission = await Notification.requestPermission();
+    if (permission !== 'granted') {
+        setReminderStatus('Notifications are blocked for this site. Allow them in your browser settings, or use Add to calendar.');
+        return false;
+    }
+    reminder.enabled = true;
+    // Already past today's time: start tomorrow rather than nudging straight away
+    if (isPastReminderTime()) reminder.lastShown = QuietudeDaily.localDateKey();
+    await saveReminder();
+    const background = await registerReminderSync();
+    setReminderStatus(background
+        ? "On. You'll get today's quote at 12 noon, even with the app closed."
+        : "On. You'll get today's quote at 12 noon while Quiétude is open in your browser. Install the app for reminders when it's closed.");
+    return true;
+}
+
+// A repeating daily calendar event with an alarm, for any device
+function downloadReminderCalendar() {
+    const mins = reminderMinutes(reminder.time);
+    const pad = n => String(n).padStart(2, '0');
+    const now = new Date();
+    const day = `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}`;
+    const start = `${day}T${pad(Math.floor(mins / 60))}${pad(mins % 60)}00`;
+    const endMins = mins + 5;
+    const end = `${day}T${pad(Math.floor(endMins / 60) % 24)}${pad(endMins % 60)}00`;
+    const stamp = now.toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '');
+    const appUrl = location.origin + location.pathname.replace(/[^/]*$/, '');
+    const ics = [
+        'BEGIN:VCALENDAR',
+        'VERSION:2.0',
+        'PRODID:-//Quietude//Daily reminder//EN',
+        'CALSCALE:GREGORIAN',
+        'BEGIN:VEVENT',
+        `UID:quietude-daily-${stamp}@quietude`,
+        `DTSTAMP:${stamp}`,
+        `DTSTART:${start}`,
+        `DTEND:${mins + 5 >= 24 * 60 ? start : end}`,
+        'RRULE:FREQ=DAILY',
+        'SUMMARY:Quiétude: a quiet moment',
+        `DESCRIPTION:Read today's quote. ${appUrl}`,
+        `URL:${appUrl}`,
+        'TRANSP:TRANSPARENT',
+        'BEGIN:VALARM',
+        'ACTION:DISPLAY',
+        "DESCRIPTION:Read today's quote on Quiétude",
+        'TRIGGER:PT0M',
+        'END:VALARM',
+        'END:VEVENT',
+        'END:VCALENDAR'
+    ].join('\r\n');
+    downloadBlob(new Blob([ics], { type: 'text/calendar' }), 'quietude-daily-reminder.ics');
+    setReminderStatus('Calendar file downloaded. Open it to add the daily reminder to your calendar.');
+}
+
+if (reminderDialog && btnReminder) {
+    btnReminder.addEventListener('click', () => {
+        setReminderStatus(reminder.enabled && notificationsSupported && Notification.permission !== 'granted'
+            ? 'Notifications are blocked for this site, so the reminder is paused. Allow them in your browser settings.'
+            : '');
+        updateReminderUI();
+        reminderDialog.showModal();
+    });
+
+    reminderDialog.querySelector('[data-close]').addEventListener('click', () => reminderDialog.close());
+    reminderDialog.addEventListener('click', (e) => {
+        if (e.target !== reminderDialog) return;
+        const r = reminderDialog.getBoundingClientRect();
+        if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) reminderDialog.close();
+    });
+    reminderDialog.addEventListener('close', () => btnReminder.focus());
+
+    reminderEnabled.addEventListener('change', async () => {
+        if (reminderEnabled.checked) {
+            const ok = await enableReminder();
+            if (!ok) reminderEnabled.checked = false;
+        } else {
+            reminder.enabled = false;
+            await saveReminder();
+            await unregisterReminderSync();
+            setReminderStatus('Reminder off.');
+        }
+        updateReminderUI();
+    });
+
+    reminderTest.addEventListener('click', async () => {
+        if (!notificationsSupported) {
+            setReminderStatus("This browser can't show notifications. Use Add to calendar instead.");
+            return;
+        }
+        let permission = Notification.permission;
+        if (permission === 'default') permission = await Notification.requestPermission();
+        if (permission !== 'granted') {
+            setReminderStatus('Notifications are blocked for this site. Allow them in your browser settings.');
+            return;
+        }
+        try {
+            await showReminderNotification();
+            setReminderStatus('Test sent. It should appear in a moment.');
+        } catch (e) {
+            setReminderStatus("Couldn't show a notification here.");
+        }
+    });
+
+    reminderCalendar.addEventListener('click', downloadReminderCalendar);
+}
+
+loadReminder().then(async saved => {
+    reminder = saved;
+    // Opened the app after today's reminder time: no need to nudge again today
+    if (reminder.enabled && isPastReminderTime() && reminder.lastShown !== QuietudeDaily.localDateKey()) {
+        reminder.lastShown = QuietudeDaily.localDateKey();
+        await saveReminder();
+    }
+    updateReminderUI();
+    if (reminder.enabled) registerReminderSync();
+    setInterval(checkReminderDue, 30 * 1000);
+});
