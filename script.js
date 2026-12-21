@@ -896,6 +896,8 @@ async function showReminderNotification(date) {
 // While the page is open, show the reminder when its time comes
 async function checkReminderDue() {
     if (!reminder.enabled || !notificationsSupported || Notification.permission !== 'granted') return;
+    // The service worker may have shown today's reminder already: use its latest settings
+    reminder = { ...reminder, ...(await loadReminder()) };
     const today = QuietudeDaily.localDateKey();
     if (reminder.lastShown === today || !isPastReminderTime()) return;
     reminder.lastShown = today;
@@ -1024,6 +1026,12 @@ if (reminderDialog && btnReminder) {
 
 loadReminder().then(async saved => {
     reminder = saved;
+    // They're here, so the one-time "come and see what's new" notification isn't needed
+    const news = QuietudeDaily.announcement;
+    if (news && reminder.announcementSeen !== news.id) {
+        reminder.announcementSeen = news.id;
+        await saveReminder();
+    }
     // Opened the app after today's reminder time: no need to nudge again today
     if (reminder.enabled && isPastReminderTime() && reminder.lastShown !== QuietudeDaily.localDateKey()) {
         reminder.lastShown = QuietudeDaily.localDateKey();

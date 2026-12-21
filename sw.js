@@ -2,7 +2,7 @@
 //
 // Bump CACHE_VERSION whenever index.html, style.css, script.js, the icons
 // quotes.js or daily.js change, so returning visitors get the new files instead of the cached ones.
-const CACHE_VERSION = 'v15';
+const CACHE_VERSION = 'v16';
 const CACHE_NAME = `quietude-${CACHE_VERSION}`;
 
 // The quote list and the day's pick, for the daily reminder
@@ -108,6 +108,22 @@ async function maybeShowReminder() {
     if (settings.lastShown === today || now.getHours() * 60 + now.getMinutes() < h * 60 + m) return;
 
     settings.lastShown = today;
+
+    // Once only: invite people who haven't been back to come and see what's new
+    const news = QuietudeDaily.announcement;
+    if (news && settings.announcementSeen !== news.id) {
+        settings.announcementSeen = news.id;
+        await writeReminder(settings);
+        await self.registration.showNotification(news.title, {
+            body: news.body,
+            icon: 'icon-192.png',
+            badge: 'icon-192.png',
+            tag: 'quietude-news',
+            data: { url: './' }
+        });
+        return;
+    }
+
     await writeReminder(settings);
     const [text, author] = QuietudeDaily.quoteForDate(now);
     await self.registration.showNotification('Your quote for today', {

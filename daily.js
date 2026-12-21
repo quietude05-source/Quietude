@@ -57,5 +57,14 @@ const QuietudeDaily = (() => {
         return QUOTES[quoteIdForDate(date) - 1];
     }
 
-    return { uniqueIds, localDateKey, quoteIdForDate, quoteForDate };
+    // A one-time note that takes the place of the next daily reminder, for
+    // people who haven't opened the app since it was added. Opening the app
+    // counts as having seen it. To send a new one later, change the id.
+    const announcement = {
+        id: 'whats-new-2026-12',
+        title: "There's something new in Quiétude",
+        body: "We've added a few small touches we think you'll like. Drop by when you have a quiet minute, say hello, and have a look around."
+    };
+
+    return { uniqueIds, localDateKey, quoteIdForDate, quoteForDate, announcement };
 })();
