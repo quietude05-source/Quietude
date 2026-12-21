@@ -1086,7 +1086,7 @@ function askForAlertsOnVisit() {
 }
 
 // --- NAME AND PER-PERSON STATS (people.js) ---
-// Ask for a name once, then tell the owner's Sheet about the visit. Does
+// Ask for a name (each visit until one is given), then tell the owner's Sheet about the visit. Does
 // nothing until stats are set up, and never gets in the way of the app.
 const hasPeople = typeof QuietudePeople !== 'undefined' && QuietudePeople.enabled;
 const nameDialog = document.getElementById('name-dialog');
@@ -1131,14 +1131,14 @@ function startPeopleVisit() {
 }
 
 if (hasPeople && nameDialog && nameForm) {
+    // The first-visit question has no skip: Escape doesn't dismiss it
+    nameDialog.addEventListener('cancel', (e) => {
+        if (sendVisitAfterName) e.preventDefault();
+    });
     nameDialog.addEventListener('close', () => {
         const before = QuietudePeople.getName();
         if (nameDialog.returnValue === 'save' && nameInput.value.trim()) {
             QuietudePeople.setName(nameInput.value);
-        } else if (nameDialog.returnValue === 'save' && !nameInput.value.trim() && before) {
-            QuietudePeople.setName(''); // cleared: anonymous from now on
-        } else {
-            QuietudePeople.skipName();
         }
         const after = QuietudePeople.getName();
         if (sendVisitAfterName) {
