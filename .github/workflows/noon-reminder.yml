@@ -1,0 +1,42 @@
+# Sends the daily reminder as a push notification at 12 noon in each
+# person's own time zone. Runs every 30 minutes and reaches only the people
+# whose local time has just passed noon. Setup: setup/REMINDERS-SETUP.md
+name: Noon reminder
+
+on:
+  schedule:
+    - cron: '0,30 * * * *'
+  workflow_dispatch:
+    inputs:
+      everyone:
+        description: 'Send to everyone right now (for testing)'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: noon-reminder
+
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github/scripts
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install --no-save --no-package-lock web-push@3
+        working-directory: .github/scripts
+      - run: node send-reminders.mjs
+        working-directory: .github/scripts
+        env:
+          SHEET_URL: https://script.google.com/macros/s/AKfycbwx-D1R2FG20ROJkZyDacM28Cuqm4yiWRw4D5kUsnSvhqaJgaFH_attNTMmHHSkgXDbzw/exec
+          VAPID_PUBLIC_KEY: BJNeXmGgOnHVE8gcKugwF0ztKUWTgmPvBol8ZmYE0Y4XBRCp3xtmKKW0onHt6w6PLIEqDUdP1B8QmijyBhka_1w
+          VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY }}
+          PUSH_KEY: ${{ secrets.PUSH_KEY }}
+          SEND_TO_EVERYONE: ${{ inputs.everyone || false }}
