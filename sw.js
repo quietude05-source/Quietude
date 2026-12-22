@@ -2,7 +2,7 @@
 //
 // Bump CACHE_VERSION whenever index.html, style.css, script.js, the icons
 // quotes.js or daily.js change, so returning visitors get the new files instead of the cached ones.
-const CACHE_VERSION = 'v16';
+const CACHE_VERSION = 'v17';
 const CACHE_NAME = `quietude-${CACHE_VERSION}`;
 
 // The quote list and the day's pick, for the daily reminder
@@ -95,19 +95,11 @@ async function writeReminder(settings) {
     await cache.put(REMINDER_KEY, new Response(JSON.stringify(settings), { headers: { 'Content-Type': 'application/json' } }));
 }
 
-// Show today's quote if the reminder is on, its time has passed and it
-// hasn't been shown yet today.
-async function maybeShowReminder() {
-    const settings = await readReminder();
-    if (!settings || !settings.enabled) return;
-    if (self.Notification && Notification.permission !== 'granted') return;
-
-    const now = new Date();
-    const today = QuietudeDaily.localDateKey(now);
-    const [h, m] = String(settings.time || '12:00').split(':').map(Number);
-    if (settings.lastShown === today || now.getHours() * 60 + now.getMinutes() < h * 60 + m) return;
-
-    settings.lastShown = today;
+// Show the day's reminder now: the one-time what's-new note if it's still
+// due, otherwise today's quote. "quiet" replaces an earlier one without a
+// second sound.
+async function showReminder(settings, now, quiet) {
+    settings.lastShown = QuietudeDaily.localDateKey(now);
 
     // Once only: invite people who haven't been back to come and see what's new
     const news = QuietudeDaily.announcement;
@@ -116,6 +108,7 @@ async function maybeShowReminder() {
         await writeReminder(settings);
         await self.registration.showNotification(news.title, {
             body: news.body,
+            silent: quiet,
             icon: 'icon-192.png',
             badge: 'icon-192.png',
             tag: 'quietude-news',
@@ -128,12 +121,42 @@ async function maybeShowReminder() {
     const [text, author] = QuietudeDaily.quoteForDate(now);
     await self.registration.showNotification('Your quote for today', {
         body: `“${text}”\n— ${author}`,
+        silent: quiet,
         icon: 'icon-192.png',
         badge: 'icon-192.png',
         tag: 'quietude-daily',
         data: { url: './' }
     });
 }
+
+// Fallback for browsers without the noon push: show today's quote if the
+// reminder is on, its time has passed and it hasn't been shown yet today.
+async function maybeShowReminder() {
+    const settings = await readReminder();
+    if (!settings || !settings.enabled) return;
+    if (self.Notification && Notification.permission !== 'granted') return;
+    // The noon push has been arriving, so leave it to that
+    if (settings.pushSeen && Date.now() - new Date(settings.pushSeen + 'T12:00:00').getTime() < 3 * 86400000) return;
+
+    const now = new Date();
+    const [h, m] = String(settings.time || '12:00').split(':').map(Number);
+    if (settings.lastShown === QuietudeDaily.localDateKey(now) || now.getHours() * 60 + now.getMinutes() < h * 60 + m) return;
+    await showReminder(settings, now, false);
+}
+
+// The noon push from the scheduled job (.github/workflows/noon-reminder.yml).
+// A push must always show a notification, so it does even if a fallback
+// already showed today's (then it quietly replaces that one).
+self.addEventListener('push', (event) => {
+    event.waitUntil((async () => {
+        const settings = (await readReminder()) || { enabled: true, time: '12:00' };
+        const now = new Date();
+        const today = QuietudeDaily.localDateKey(now);
+        const already = settings.lastShown === today;
+        settings.pushSeen = today;
+        await showReminder(settings, now, already);
+    })());
+});
 
 // The browser wakes us now and then (installed app, Chromium browsers)
 self.addEventListener('periodicsync', (event) => {

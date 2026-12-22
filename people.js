@@ -110,6 +110,25 @@ const QuietudePeople = (() => {
         },
         markInstalled() { write(INSTALLED_KEY, read(INSTALLED_KEY) || new Date().toISOString()); },
         setReminders(on) { remindersOn = Boolean(on); },
+        // Hand the browser's push address to the Sheet, so the noon job can reach it
+        sendPush(subscription) {
+            if (!enabled) return;
+            try {
+                const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || '';
+                fetch(SHEET_URL, {
+                    method: 'POST',
+                    mode: 'no-cors',
+                    keepalive: true,
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify({
+                        uid: uid(),
+                        event: subscription ? 'push-subscribe' : 'push-unsubscribe',
+                        subscription: subscription ? subscription.toJSON() : null,
+                        tz
+                    })
+                }).catch(() => {});
+            } catch (e) {}
+        },
         sendVisit,
         send,
         // For stats-people.html

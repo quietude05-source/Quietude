@@ -866,6 +866,47 @@ async function registerReminderSync() {
     }
 }
 
+// Real push: a scheduled job (.github/workflows/noon-reminder.yml) sends a
+// push at noon in each person's time zone, which wakes the service worker
+// even when the app and browser are closed. This is what makes noon
+// dependable; periodic sync and the open-page check are only fallbacks.
+const VAPID_PUBLIC_KEY = 'BJNeXmGgOnHVE8gcKugwF0ztKUWTgmPvBol8ZmYE0Y4XBRCp3xtmKKW0onHt6w6PLIEqDUdP1B8QmijyBhka_1w';
+
+function vapidKeyBytes() {
+    const b64 = VAPID_PUBLIC_KEY.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - VAPID_PUBLIC_KEY.length % 4) % 4);
+    return Uint8Array.from(atob(b64), c => c.charCodeAt(0));
+}
+
+async function subscribePush() {
+    if (typeof QuietudePeople === 'undefined' || !QuietudePeople.enabled) return false;
+    try {
+        const reg = await navigator.serviceWorker.ready;
+        if (!reg.pushManager) return false;
+        let sub = await reg.pushManager.getSubscription();
+        if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: vapidKeyBytes() });
+        QuietudePeople.sendPush(sub);
+        return true;
+    } catch (e) {
+        // iPhone and iPad allow push only once the app is added to the Home Screen
+        return false;
+    }
+}
+
+async function unsubscribePush() {
+    try {
+        const reg = await navigator.serviceWorker.ready;
+        const sub = reg.pushManager && await reg.pushManager.getSubscription();
+        if (sub) await sub.unsubscribe();
+    } catch (e) {}
+    if (typeof QuietudePeople !== 'undefined') QuietudePeople.sendPush(null);
+}
+
+// The push service has delivered lately, so the fallbacks can stand down
+function pushIsWorking(settings = reminder) {
+    if (!settings.pushSeen) return false;
+    return Date.now() - new Date(settings.pushSeen + 'T12:00:00').getTime() < 3 * 86400000;
+}
+
 async function unregisterReminderSync() {
     try {
         const reg = await navigator.serviceWorker.ready;
@@ -898,6 +939,7 @@ async function checkReminderDue() {
     if (!reminder.enabled || !notificationsSupported || Notification.permission !== 'granted') return;
     // The service worker may have shown today's reminder already: use its latest settings
     reminder = { ...reminder, ...(await loadReminder()) };
+    if (pushIsWorking()) return; // the noon push brings it
     const today = QuietudeDaily.localDateKey();
     if (reminder.lastShown === today || !isPastReminderTime()) return;
     reminder.lastShown = today;
@@ -922,7 +964,8 @@ async function enableReminder({ quiet = false } = {}) {
     if (isPastReminderTime()) reminder.lastShown = QuietudeDaily.localDateKey();
     await saveReminder();
     reportReminders('reminders-on');
-    const background = await registerReminderSync();
+    const pushed = await subscribePush();
+    const background = (await registerReminderSync()) || pushed;
     if (!quiet) {
         setReminderStatus(background
             ? "On. You'll get the day's quote every day, even with the app closed."
@@ -997,6 +1040,7 @@ if (reminderDialog && btnReminder) {
             await saveReminder();
             reportReminders('reminders-off');
             await unregisterReminderSync();
+            await unsubscribePush();
             setReminderStatus('Reminder off.');
         }
         updateReminderUI();
@@ -1038,7 +1082,11 @@ loadReminder().then(async saved => {
         await saveReminder();
     }
     updateReminderUI();
-    if (reminder.enabled) registerReminderSync();
+    if (reminder.enabled) {
+        registerReminderSync();
+        // Also signs up people who turned reminders on before push existed
+        if (notificationsSupported && Notification.permission === 'granted') subscribePush();
+    }
     setInterval(checkReminderDue, 30 * 1000);
     reportReminders();
     startPeopleVisit();
