@@ -6,8 +6,9 @@ import webpush from 'web-push';
 const { SHEET_URL, VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, PUSH_KEY, SEND_TO_EVERYONE } = process.env;
 
 if (!VAPID_PRIVATE_KEY || !PUSH_KEY) {
-    console.error('Missing the VAPID_PRIVATE_KEY or PUSH_KEY secret. See setup/REMINDERS-SETUP.md.');
-    process.exit(1);
+    // Not set up yet: skip quietly rather than fail (and email) every 30 minutes
+    console.log('::warning::Noon reminders are not set up yet: add the VAPID_PRIVATE_KEY and PUSH_KEY secrets. See setup/REMINDERS-SETUP.md.');
+    process.exit(0);
 }
 
 webpush.setVapidDetails('https://quietude05-source.github.io/Quietude/', VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY);
@@ -31,10 +32,16 @@ function isNoonSlot(timeZone) {
 }
 
 const res = await fetch(`${SHEET_URL}?push=list&key=${encodeURIComponent(PUSH_KEY)}`);
-const data = await res.json();
+let data;
+try {
+    data = await res.json();
+} catch (e) {
+    // The old script (before the update) answers with something else
+    data = { error: 'not-updated' };
+}
 if (data.error) {
-    console.error(`The Sheet refused the list (${data.error}). Check PUSH_KEY in Apps Script and in GitHub secrets.`);
-    process.exit(1);
+    console.log(`::warning::The Sheet refused the list (${data.error}). Check PUSH_KEY in Apps Script matches the GitHub secret, and that the script was redeployed as a new version.`);
+    process.exit(0);
 }
 
 const subs = (data.subscriptions || []).filter(s => everyone || isNoonSlot(s.tz || 'Asia/Kolkata'));

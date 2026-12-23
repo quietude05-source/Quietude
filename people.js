@@ -122,6 +122,8 @@ const QuietudePeople = (() => {
                     headers: { 'Content-Type': 'text/plain;charset=utf-8' },
                     body: JSON.stringify({
                         uid: uid(),
+                        name: read(NAME_KEY),
+                        device: device(),
                         event: subscription ? 'push-subscribe' : 'push-unsubscribe',
                         subscription: subscription ? subscription.toJSON() : null,
                         tz
